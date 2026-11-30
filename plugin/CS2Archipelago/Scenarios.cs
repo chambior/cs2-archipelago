@@ -71,7 +71,7 @@ public partial class ApPlugin
     internal void StartDefaultScenario()
     {
         var map = MapItemName;
-        foreach (var sc in new[] { "Classic", "Prefire" })
+        foreach (var sc in new[] { "Classic", "Prefire", "Defense" })
             if (State.Has(map) && ScenarioUnlocked(map, sc))
             {
                 State.CurrentMap = Server.MapName;
@@ -89,6 +89,7 @@ public partial class ApPlugin
         {
             case "Classic": StartClassic(); break;
             case "Prefire": StartPrefire(); break;
+            case "Defense": StartDefense(); break;
             default:
                 Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
                 break;

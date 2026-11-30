@@ -53,6 +53,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterScenarios();
         RegisterMapAchievements();
         RegisterPrefire();
+        RegisterDefense();
         HookBuys();
         // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the
         // match ("ça reset au bout de 2/3 rounds": each deploy)
@@ -61,6 +62,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
             ScenarioLive = true;
             _restorePending = false;
             if (State.CurrentScenario == "Prefire") StartPrefire(resume: true);
+            if (State.CurrentScenario == "Defense") StartDefense(resume: true);
         }
         if (Config.DebugApi.Enabled)
         {

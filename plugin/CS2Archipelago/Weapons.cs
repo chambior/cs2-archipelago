@@ -13,19 +13,37 @@ public partial class ApPlugin
     {
         Server.NextFrame(() =>
         {
-            if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pawn) return;
-            var w = pawn.WeaponServices?.MyWeapons.Select(h => h.Value)
-                .FirstOrDefault(x => x is { IsValid: true } && Catalog.Normalize(x.DesignerName) == Catalog.Normalize(designerName));
-            if (w == null) return;
-            p.ExecuteClientCommandFromServer($"use {w.DesignerName}");
-            AddTimer(0.1f, () =>
+            if (Find(p, designerName) is not { } w || p.PlayerPawn.Value?.ItemServices is not { } isv) return;
+            // dropped straight from the inventory, without switching to it (the switch did not go through
+            // for grenades: chambior kept a picked-up smoke and flash)
+            new CCSPlayer_ItemServices(isv.Handle).DropActivePlayerWeapon(w);
+            AddTimer(0.2f, () =>
             {
-                if (p is not { IsValid: true, PawnIsAlive: true } || !w.IsValid) return;
-                var active = p.PlayerPawn.Value?.WeaponServices?.ActiveWeapon.Value;
-                if (active == null || active.Handle != w.Handle) return;      // could not switch to it: leave it
-                p.DropActiveWeapon();
-                AddTimer(0.1f, () => { if (w.IsValid) w.AcceptInput("Kill"); });
+                if (!w.IsValid) return;
+                if (Owned(p, w)) { SwitchAndDrop(p, w, designerName); return; }
+                w.AcceptInput("Kill");
             });
+        });
+    }
+
+    private static CBasePlayerWeapon? Find(CCSPlayerController p, string designerName) =>
+        p is not { IsValid: true, PawnIsAlive: true } ? null : p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value)
+            .FirstOrDefault(x => x is { IsValid: true } && Catalog.Normalize(x.DesignerName) == Catalog.Normalize(designerName));
+
+    private static bool Owned(CCSPlayerController p, CBasePlayerWeapon w) =>
+        p is { IsValid: true, PawnIsAlive: true } && (p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.Handle == w.Handle) ?? false);
+
+    /// Fallback: the player switches to the weapon and drops it.
+    private void SwitchAndDrop(CCSPlayerController p, CBasePlayerWeapon w, string designerName)
+    {
+        p.ExecuteClientCommandFromServer($"use {w.DesignerName}");
+        AddTimer(0.3f, () =>
+        {
+            if (!w.IsValid || !Owned(p, w)) return;
+            var active = p.PlayerPawn.Value?.WeaponServices?.ActiveWeapon.Value;
+            if (active == null || active.Handle != w.Handle) { Log($"could not take back {designerName} from {p.PlayerName}"); return; }
+            p.DropActiveWeapon();
+            AddTimer(0.1f, () => { if (w.IsValid) w.AcceptInput("Kill"); });
         });
     }
 }

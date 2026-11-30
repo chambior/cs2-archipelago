@@ -86,6 +86,9 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 s.Items.Add(Arg("item")); s.Save(); plugin.UpdateProhibited();
                 plugin.Announce($"[debug] reçu {Arg("item")}");
                 return new JsonObject { ["count"] = s.Count(Arg("item")) };
+            case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
+                foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
+                return new JsonObject();
             case "take":
                 s.Items.Remove(Arg("item")); s.Save(); plugin.UpdateProhibited();
                 return new JsonObject { ["count"] = s.Count(Arg("item")) };

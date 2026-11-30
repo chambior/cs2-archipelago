@@ -50,8 +50,9 @@ public partial class ApPlugin
         var mr = (int)SlotInt("classic_format", 8);
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;
-        if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.SwitchTeam(CsTeam.Terrorist);
-        var team = (CsTeam)me.TeamNum;
+        // the scenario decides the player's side, not the player (chambior): T, then the native halftime switch
+        var team = CsTeam.Terrorist;
+        if (me.TeamNum != (byte)team) me.ChangeTeam(team);
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "sv_infinite_ammo 0", "sv_showimpacts 0", "mp_respawn_on_death_t 0", "mp_respawn_on_death_ct 0",
             "mp_buy_anywhere 0", "mp_buytime 20", "mp_freezetime 15", "mp_roundtime 1.92", "mp_roundtime_defuse 1.92",
@@ -66,6 +67,13 @@ public partial class ApPlugin
 
     private void RegisterScenarios()
     {
+        // no team change by the player during a scenario (the scenario places him)
+        AddCommandListener("jointeam", (p, _) =>
+        {
+            if (!ScenarioLive || p is not { IsValid: true, IsBot: false }) return HookResult.Continue;
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} c'est le scénario qui choisit ton équipe");
+            return HookResult.Handled;
+        });
         // bots: $6000 every round (brief 4.4), set before they buy
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {

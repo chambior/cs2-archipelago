@@ -77,12 +77,17 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
     // ---------------- console commands (server console / RCON)
 
     [ConsoleCommand("css_ap_connect", "css_ap_connect <host:port> <slot> [password]: join an Archipelago room")]
-    [CommandHelper(minArgs: 2, usage: "<host:port> <slot> [password]", whoCanExecute: CommandUsage.SERVER_ONLY)]
+    [CommandHelper(minArgs: 1, usage: "<host:port> <slot> [password]", whoCanExecute: CommandUsage.SERVER_ONLY)]
     public void CmdConnect(CCSPlayerController? caller, CommandInfo info)
     {
-        Config.Server = info.GetArg(1);
-        Config.Slot = info.GetArg(2);
-        Config.Password = info.ArgCount > 3 ? info.GetArg(3) : "";
+        // the Source console splits "host:port" at the colon: read the raw line instead
+        var words = info.ArgString.Replace(" : ", ":").Replace(" :", ":").Replace(": ", ":")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim('"')).ToArray();
+        if (words.Length < 2) { info.ReplyToCommand("usage: css_ap_connect <host:port> <slot> [password]"); return; }
+        Config.Server = words[0];
+        Config.Slot = words[1];
+        Config.Password = words.Length > 2 ? words[2] : "";
+        info.ReplyToCommand($"connecting to {Config.Server} as {Config.Slot}…");
         SaveConfig();
         _ = Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
     }

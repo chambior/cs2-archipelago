@@ -1,6 +1,66 @@
 {
   "map": "de_dust2",
   "points": {
+    "Defensespawnbot1": {
+      "kind": "defense_bot",
+      "pos": [
+        349.27,
+        1606.95,
+        3.54
+      ],
+      "ang": [
+        1.78,
+        80.27,
+        0
+      ],
+      "recorded": "2026-11-30T19:04:52Z",
+      "site": "A"
+    },
+    "defenseSpawnJoueur": {
+      "kind": "defense_player",
+      "pos": [
+        1133.78,
+        2527.13,
+        95.43
+      ],
+      "ang": [
+        48.82,
+        -93.76,
+        0
+      ],
+      "recorded": "2026-11-30T19:04:43Z",
+      "site": "A"
+    },
+    "defensespawnbot2": {
+      "kind": "defense_bot",
+      "pos": [
+        -298.79,
+        2174.96,
+        -126.64
+      ],
+      "ang": [
+        0.42,
+        1.26,
+        0
+      ],
+      "recorded": "2026-11-30T19:05:05Z",
+      "site": "A"
+    },
+    "defensespawnbot3": {
+      "kind": "defense_bot",
+      "pos": [
+        1110.28,
+        1077.69,
+        -1.4
+      ],
+      "ang": [
+        -0.28,
+        75.38,
+        0
+      ],
+      "recorded": "2026-11-30T19:05:13Z",
+      "site": "A"
+    },
     "killTraversPorte1": {
       "kind": "point",
       "pos": [
@@ -392,6 +452,22 @@
         0
       ],
       "recorded": "2026-11-30T18:48:10Z"
+    },
+    "defA_bomb": {
+      "kind": "defense_bomb",
+      "pos": [
+        1133.78,
+        2527.13,
+        95.43
+      ],
+      "ang": [
+        48.82,
+        -93.76,
+        0
+      ],
+      "recorded": "2026-11-30T19:04:43Z",
+      "site": "A",
+      "note": "sous le départ du joueur (chambior)"
     }
   },
   "zones": {
@@ -512,6 +588,17 @@
         100000
       ],
       "recorded": "2026-11-30T18:47:32Z"
+    }
+  },
+  "scenarios": {
+    "defense": {
+      "sites": [
+        "A"
+      ],
+      "bot_spawn_every_s": 3,
+      "bots": 10,
+      "bomb_timer_s": 90,
+      "note": "chambior 2026-11-30 : un bot apparaît toutes les 3 s sur les points defense_bot du site (10 max), joueur T"
     }
   }
 }

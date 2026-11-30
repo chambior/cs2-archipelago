@@ -14,6 +14,9 @@ internal sealed class GameState
     public int ArmorValue { get; set; }
     public bool Helmet { get; set; }
     public string StartPistol { get; set; } = "weapon_hkp2000";
+    public bool AlliesEnabled { get; set; } = true;          // toggled in the menu (brief 4.5)
+    public string CurrentMap { get; set; } = "";
+    public string CurrentScenario { get; set; } = "";
 
     private string _path = "";
 

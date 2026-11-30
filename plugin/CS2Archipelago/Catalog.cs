@@ -56,6 +56,21 @@ internal static class Catalog
     public static readonly Dictionary<string, Entry> ByItem = Weapons.ToDictionary(e => e.Item);
     public static readonly Dictionary<string, Entry> ByEntity = Weapons.ToDictionary(e => e.Entity);
 
+    /// Maps: display name (item) -> CS2 map, in the apworld's order.
+    public static readonly (string Name, string Code)[] Maps =
+    [
+        ("Ancient", "de_ancient"), ("Anubis", "de_anubis"), ("Cache", "de_cache"), ("Cobblestone", "de_cbble"),
+        ("Dust II", "de_dust2"), ("Inferno", "de_inferno"), ("Mirage", "de_mirage"), ("Nuke", "de_nuke"),
+        ("Overpass", "de_overpass"), ("Train", "de_train"), ("Vertigo", "de_vertigo"),
+    ];
+
+    /// Scenarios played in a best-of (item names), plus Classic (one item per map) and Arms Race (free).
+    public static readonly (string Item, string Label)[] Scenarios =
+    [
+        ("Classic", "Classique"), ("Prefire", "Prefire"), ("Retake", "Retake"), ("Defense", "Défense"),
+        ("Survival", "Survie"), ("Boss", "Boss"), ("Arms Race", "Course à l'armement"),
+    ];
+
     public const string StartingPistol = "weapon_hkp2000";       // P2000 for both sides, always owned
     public const string Kevlar = "item_kevlar", KevlarHelmet = "item_assaultsuit", Defuser = "item_defuser";
     public const int KevlarPrice = 650, HelmetPrice = 350, KitPrice = 400;

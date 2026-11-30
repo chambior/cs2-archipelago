@@ -23,8 +23,11 @@ complete locations, set money) is off by default**: enable it only on a private 
 
 State (items received, locations done, money): `plugins/CS2Archipelago/state.json`.
 
-In game (chat): `!shop` buy menu (everything unlocked, both sides' weapons, discounted prices),
-`!pistol` free starting pistol (P2000, or Glock-18 / USP-S once unlocked).
+In game: **`!ap`** opens the menu (CS2MenuManager WASD menu: W/S move, E choose, Shift back,
+Tab close): *Jouer* (the seed's maps, locked ones greyed, then the scenarios unlocked there),
+*Acheter* (by category, discounted prices; buy zone and buy time like the native menu, unless the
+scenario allows buying anywhere), *Progression*, *Réglages* (starting pistol, allied bots).
+Shortcuts: `!shop`, `!pistol`. Needs CS2MenuManager 1.0.43 on the server (shared + its plugin).
 
 Economy: $800 to start; money and arsenal kept between rounds, scenarios and maps while alive
 (death: weapons lost, money kept); cap $10000 + $2000 per Money Cap Increase; +$100 per kill per

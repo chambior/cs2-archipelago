@@ -139,6 +139,8 @@ public partial class ApPlugin
             p.GiveNamedItem("weapon_knife");
             foreach (var w in State.Arsenal) p.GiveNamedItem(w);
             if (State.ArmorValue > 0) p.GiveNamedItem(State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar);
+            // arrived on the map chosen in the menu: its scenario starts
+            if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap) StartScenario();
         }
         // the starting pistol replaces the team's default one (P2000 both sides, Glock / USP once unlocked)
         var secondaries = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }

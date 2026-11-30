@@ -220,19 +220,18 @@ public partial class ApPlugin
             var wait = 0f;
             if (bomb != null)
             {
-                p.ExecuteClientCommandFromServer("use weapon_c4");
-                AddTimer(0.3f, () =>
-                {
-                    if (p is { IsValid: true, PawnIsAlive: true } && p.PlayerPawn.Value?.WeaponServices?.ActiveWeapon.Value?.DesignerName == "weapon_c4")
-                        p.DropActiveWeapon();
-                });
-                wait = 0.5f;
+                // dropped straight from the inventory ("use weapon_c4" then a drop did not go through for
+                // chambior as T after the halftime: smoke kept), and not picked up again before the end
+                _bombHeldBack.Add(p.Index);
+                if (pawn.ItemServices is { } bsv) new CCSPlayer_ItemServices(bsv.Handle).DropActivePlayerWeapon(bomb);
+                AddTimer(2f, () => _bombHeldBack.Remove(p.Index));
+                wait = 0.3f;
             }
             AddTimer(wait, () =>
             {
                 if (p is not { IsValid: true, PawnIsAlive: true }) return;
                 if (p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == "weapon_c4") == true)
-                { Log("take-back: the bomb could not be dropped, left as is"); return; }
+                { Log("take-back: the bomb could not be dropped, left as is"); _bombHeldBack.Remove(p.Index); return; }
                 p.RemoveWeapons();
                 AddTimer(0.2f, () =>
                 {

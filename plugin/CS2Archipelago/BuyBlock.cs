@@ -16,6 +16,7 @@ public partial class ApPlugin
 {
     private bool _canAcquireHooked;
     private readonly Dictionary<(int, string), DateTime> _pickupWarned = new();
+    private readonly HashSet<uint> _bombHeldBack = new();      // controller indexes
 
     private void HookBuys()
     {
@@ -44,6 +45,13 @@ public partial class ApPlugin
             var itemPtr = hook.GetParam<nint>(1);
             if (itemPtr == 0) return HookResult.Continue;
             var defIndex = new CEconItemView(itemPtr).ItemDefinitionIndex;
+            // the bomb dropped at a player's feet during a take-back is not picked up again until it is over
+            if (method == AcquireMethod.PickUp && defIndex == 49 && _bombHeldBack.Count > 0
+                && new CCSPlayer_ItemServices(hook.GetParam<nint>(0)).Pawn.Value?.Controller.Value is { } c && _bombHeldBack.Contains(c.Index))
+            {
+                hook.SetReturn(AcquireResult.NotAllowedByProhibition);
+                return HookResult.Handled;
+            }
             var entity = Catalog.DefIndex.FirstOrDefault(kv => kv.Value == defIndex).Key;
             if (entity == null) return HookResult.Continue;
 

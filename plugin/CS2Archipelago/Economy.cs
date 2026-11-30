@@ -104,15 +104,24 @@ public partial class ApPlugin
             }
             return HookResult.Continue;
         });
-        RegisterEventHandler<EventRoundEnd>((_, _) =>
+        RegisterEventHandler<EventRoundEnd>((e, _) =>
         {
-            foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
-                Snapshot(p, takeBackPickups: true);
+            var humans = Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }).ToList();
+            foreach (var p in humans) Snapshot(p, takeBackPickups: true);
+            var before = humans.ToDictionary(p => p.Slot, p => p.InGameMoneyServices?.Account ?? 0);
+            var winner = e.Winner;
             // the money with this round's payouts (they come a little after the event), for the halftime
             AddTimer(3f, () =>
             {
-                foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
-                    if (p.InGameMoneyServices is { } m) State.Money = m.Account;
+                foreach (var p in humans.Where(p => p.IsValid))
+                {
+                    if (p.InGameMoneyServices is not { } m) continue;
+                    // a T alive when the time runs out gets no loss bonus from the game: the seed's
+                    // economy gives the $1200 to every round lost (chambior)
+                    if (winner is 2 or 3 && p.TeamNum is 2 or 3 && p.TeamNum != winner && m.Account <= before.GetValueOrDefault(p.Slot))
+                        SetMoney(p, m.Account + 1200);
+                    State.Money = m.Account;
+                }
                 State.Save();
             });
             return HookResult.Continue;

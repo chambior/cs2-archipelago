@@ -38,16 +38,28 @@ public partial class ApPlugin
         Log($"survival: {_svSpawns.Count} spawn spots (recorded points and team spawns)");
     }
 
-    /// A random spot, away from the player for a bot (not in his face), any for the player.
+    // spots given in the last seconds (everyone spawns at once at a round start, before being moved)
+    private readonly List<(float[] Pos, float At, bool Human)> _svRecent = new();
+
+    /// A random spot away from everyone: from every living player and every spot just given, and
+    /// far from the human for a bot (a bot spawned inside chambior).
     private void PlaceSurvivor(CCSPlayerController p)
     {
         if (_svSpawns.Count == 0) return;
-        var me = Utilities.GetPlayers().FirstOrDefault(x => x is { IsValid: true, IsBot: false, PawnIsAlive: true })?.PlayerPawn.Value?.AbsOrigin;
-        var spots = p.IsBot && me != null
-            ? _svSpawns.Where(sp => Math.Abs(sp.Pos[0] - me.X) + Math.Abs(sp.Pos[1] - me.Y) > 1200).ToList()
-            : _svSpawns;
+        var now = Server.CurrentTime;
+        _svRecent.RemoveAll(r => now - r.At > 3);
+        static float D(float[] a, float x, float y) => Math.Abs(a[0] - x) + Math.Abs(a[1] - y);
+        var others = Utilities.GetPlayers().Where(x => x is { IsValid: true, PawnIsAlive: true } && x.Slot != p.Slot)
+            .Select(x => (x.PlayerPawn.Value?.AbsOrigin, x.IsBot)).Where(x => x.AbsOrigin != null).ToList();
+        bool Ok((float[] Pos, float Yaw) sp, float fromHuman, float fromAny) =>
+            others.All(o => D(sp.Pos, o.AbsOrigin!.X, o.AbsOrigin.Y) > (o.IsBot ? fromAny : fromHuman))
+            && _svRecent.All(r => D(sp.Pos, r.Pos[0], r.Pos[1]) > (r.Human ? fromHuman : fromAny));
+        var near = p.IsBot ? 1500f : 1000f;
+        var spots = _svSpawns.Where(sp => Ok(sp, near, 300)).ToList();
+        if (spots.Count == 0) spots = _svSpawns.Where(sp => Ok(sp, 600, 150)).ToList();
         if (spots.Count == 0) spots = _svSpawns;
         var (pos, yaw) = spots[_svRng.Next(spots.Count)];
+        _svRecent.Add((pos, now, !p.IsBot));
         foreach (var delay in new[] { 0.1f, 0.3f })
             AddTimer(delay, () =>
             {
@@ -55,37 +67,6 @@ public partial class ApPlugin
                     p.PlayerPawn.Value?.Teleport(new Vector(pos[0], pos[1], pos[2] + 4), new QAngle(0, yaw, 0), new Vector(0, 0, 0));
             });
     }
-
-    private void StartSurvival(bool resume = false)
-    {
-        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
-        if (me == null) return;
-        if (!resume) _svWins = 0;
-        LoadSurvivalSpawns();
-        if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.ChangeTeam(CsTeam.Terrorist);
-        Server.ExecuteCommand(string.Join("; ",
-            "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_teammates_are_enemies 1", "mp_randomspawn 1",
-            "mp_respawn_on_death_t 1", "mp_respawn_on_death_ct 1", "mp_respawn_immunitytime 2",
-            "mp_freezetime 5", "mp_buy_anywhere 1", "mp_buytime 9999", "mp_roundtime 60", "mp_roundtime_defuse 60",
-            "mp_give_player_c4 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_warmuptime 0",
-            "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 0", "mp_round_restart_delay 3",
-            "bot_stop 0", "bot_dont_shoot 0", "bot_difficulty 3"));
-        NoTeamDamageKick();
-        ApplyEconomyCvars();
-        ScenarioLive = true;
-        if (resume) return;
-        // 15 bots, split over both teams (10 per team at most); everyone is an enemy
-        Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team any; bot_quota {SurvivalBots}");
-        Announce($"Survie sur {MapItemName} : chacun pour soi contre {SurvivalBots} bots qui réapparaissent. " +
-                 $"{SurvivalKills} kills sans mourir pour gagner ({WinsRequired} fois) ; mort = on recommence.");
-        ExpectRestart(2);
-        Server.ExecuteCommand("mp_warmup_end; mp_restartgame 2");
-    }
-
-    /// The deathmatch settings are taken back by every other scenario start (they set what they need);
-    /// these are the ones only Survival sets.
-    private void LeaveSurvivalSettings() =>
-        Server.ExecuteCommand("mp_teammates_are_enemies 0; mp_randomspawn 0; mp_respawn_on_death_t 0; mp_respawn_on_death_ct 0");
 
     private void RegisterSurvival()
     {

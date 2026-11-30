@@ -173,15 +173,13 @@ public partial class ApPlugin
             }
             Server.NextFrame(() => Move(false));
             AddTimer(0.15f, () => Move(true));
+            // $6000 of gear like the enemies of the other scenarios (chambior), the kit included
             AddTimer(0.2f, () =>
             {
-                if (b is not { IsValid: true, PawnIsAlive: true }) return;
-                b.GiveNamedItem(Catalog.Defuser);       // kit (chambior)
-                // the prototype's loadout, the CT pistol: the game no longer gives a default pistol
-                // (ApplyDefaultPistol), the bots had only their knife
-                if (b.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == Catalog.StartingPistol) != true)
-                    b.GiveNamedItem(Catalog.StartingPistol);
-                AddTimer(0.1f, () => { if (b.IsValid) b.ExecuteClientCommandFromServer("slot2"); });
+                EquipBot(b, 6000);
+                // always a kit (chambior), even when the $6000 went into an AWP
+                if (b is { IsValid: true, PawnIsAlive: true } && b.PlayerPawn.Value?.ItemServices is { } isv
+                    && !new CCSPlayer_ItemServices(isv.Handle).HasDefuser) b.GiveNamedItem(Catalog.Defuser);
             });
         }
         var dead = bots.FirstOrDefault(b => !b.PawnIsAlive);

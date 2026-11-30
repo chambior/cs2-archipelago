@@ -238,10 +238,17 @@ public partial class ApPlugin
         Server.ExecuteCommand("bot_difficulty 3");
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }))
+            // enemies $6000, allied bots $3000 (chambior)
+            EquipBot(b, me != null && b.TeamNum == me.TeamNum ? 3000 : 6000);
+    }
+
+    /// A bot's gear for `budget` dollars, the plugin buying for it (bots decide their own buy before
+    /// the plugin's money arrives): what it still holds counts, only what is missing is given.
+    internal void EquipBot(CCSPlayerController b, int budget)
+    {
+        if (b is not { IsValid: true, PawnIsAlive: true }) return;
         {
             var ct = b.TeamNum == (byte)CsTeam.CounterTerrorist;
-            // enemies $6000, allied bots $3000 (chambior)
-            var budget = me != null && b.TeamNum == me.TeamNum ? 3000 : 6000;
             // what a surviving bot still holds counts: only what is missing is given
             var held = b.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value?.DesignerName).Where(n => n != null).ToHashSet() ?? [];
             var hasPrimary = held.Any(n => Catalog.ByEntity.TryGetValue(n!, out var e) && e.Slot == "primary");

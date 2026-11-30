@@ -41,7 +41,17 @@ public partial class ApPlugin
         RegisterListener<Listeners.OnMapStart>(_ => _restorePending = true);
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
-        RegisterEventHandler<EventRoundStart>((_, _) => { ApplyMoneyCap(); UpdateProhibited(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) =>
+        {
+            ApplyMoneyCap();
+            // the money is saved here, once the round's payouts (loss bonus, win, kills) are in: saved at
+            // the round end it missed them, and a restore then wiped the loss bonus (chambior respawned broke)
+            if (!_restorePending)
+                foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+                    if (p.InGameMoneyServices is { } m) State.Money = m.Account;
+            State.Save();
+            return HookResult.Continue;
+        });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
         {
             if (e.Userid is { IsValid: true, IsBot: false } p)
@@ -107,7 +117,7 @@ public partial class ApPlugin
     /// Money, arsenal and armor of a living player, kept for the next round / map.
     private void Snapshot(CCSPlayerController p, bool takeBackPickups)
     {
-        if (p.InGameMoneyServices is { } m) State.Money = m.Account;
+        if (!takeBackPickups && p.InGameMoneyServices is { } m) State.Money = m.Account;    // map end only
         if (p.PawnIsAlive && p.PlayerPawn.Value is { } pawn)
         {
             var held = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }).ToList() ?? [];

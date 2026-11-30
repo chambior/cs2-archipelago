@@ -17,4 +17,8 @@
     <PackageReference Include="MySqlConnector" Version="2.4.0" ExcludeAssets="runtime" />
     <PackageReference Include="Tomlyn" Version="0.19.0" ExcludeAssets="runtime" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- zones of the map achievements (D, E), recorded in game -->
+    <EmbeddedResource Include="../../data/maps/*.json" LogicalName="maps.%(Filename).json" />
+  </ItemGroup>
 </Project>

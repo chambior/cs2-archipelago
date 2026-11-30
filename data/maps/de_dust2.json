@@ -597,7 +597,7 @@
       ],
       "bot_spawn_every_s": 3,
       "bots": 10,
-      "bomb_timer_s": 90,
+      "bomb_timer_s": 50,
       "note": "chambior 2026-11-30 : un bot apparaît toutes les 3 s sur les points defense_bot du site (10 max), joueur T"
     }
   }

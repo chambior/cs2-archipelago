@@ -57,6 +57,21 @@
       ],
       "recorded": "2026-11-30T18:38:43Z"
     },
+    "defenseSpawnJoueur": {
+      "kind": "defense_player",
+      "pos": [
+        -2047.81,
+        266.64,
+        -159.97
+      ],
+      "ang": [
+        11.77,
+        22.54,
+        0
+      ],
+      "recorded": "2026-11-30T19:20:48Z",
+      "site": "B"
+    },
     "earlyLadderRoomAsCt1": {
       "kind": "point",
       "pos": [
@@ -435,6 +450,51 @@
       ],
       "recorded": "2026-11-30T17:37:55Z"
     },
+    "spawnbot1": {
+      "kind": "defense_bot",
+      "pos": [
+        -1123.79,
+        591.02,
+        -79.97
+      ],
+      "ang": [
+        9.66,
+        -177.55,
+        0
+      ],
+      "recorded": "2026-11-30T19:20:58Z",
+      "site": "B"
+    },
+    "spawnbot2": {
+      "kind": "defense_bot",
+      "pos": [
+        -1603.34,
+        -843.73,
+        -165.97
+      ],
+      "ang": [
+        2.41,
+        97.86,
+        0
+      ],
+      "recorded": "2026-11-30T19:21:06Z",
+      "site": "B"
+    },
+    "spawnbot3": {
+      "kind": "defense_bot",
+      "pos": [
+        -828.61,
+        -55.62,
+        -168.27
+      ],
+      "ang": [
+        5.14,
+        126.07,
+        0
+      ],
+      "recorded": "2026-11-30T19:21:13Z",
+      "site": "B"
+    },
     "test_impact": {
       "kind": "test",
       "pos": [
@@ -547,6 +607,22 @@
         0
       ],
       "recorded": "2026-11-30T18:36:58Z"
+    },
+    "defB_bomb": {
+      "kind": "defense_bomb",
+      "pos": [
+        -2047.81,
+        266.64,
+        -159.97
+      ],
+      "ang": [
+        11.77,
+        22.54,
+        0
+      ],
+      "recorded": "2026-11-30T19:20:48Z",
+      "site": "B",
+      "note": "sous le départ du joueur"
     }
   },
   "zones": {
@@ -753,6 +829,16 @@
         "player_in_zone": true
       },
       "note": "coldzera : un kill en jumpshot avec un sniper depuis cette zone"
+    }
+  },
+  "scenarios": {
+    "defense": {
+      "sites": [
+        "B"
+      ],
+      "bot_spawn_every_s": 3,
+      "bots": 10,
+      "bomb_timer_s": 50
     }
   }
 }

@@ -213,6 +213,9 @@ public partial class ApPlugin
                 keep.Add(StartPistol);         // a locked pistol (a USP-S from the loadout) is replaced
             var bomb = weapons.FirstOrDefault(w => w.DesignerName == "weapon_c4");
             var kit = KitLevel >= 1 && pawn.ItemServices is { } isv && new CCSPlayer_ItemServices(isv.Handle).HasDefuser;
+            // RemoveWeapons also takes the armor (chambior lost his kevlar with a picked-up smoke)
+            var armor = pawn.ArmorValue;
+            var helmet = pawn.ItemServices is { } hsv && new CCSPlayer_ItemServices(hsv.Handle).HasHelmet;
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} ramassé mais pas débloqué, repris : {string.Join(", ", locked.Select(e => e.Replace("weapon_", "")))}");
             var wait = 0f;
             if (bomb != null)
@@ -237,6 +240,16 @@ public partial class ApPlugin
                     p.GiveNamedItem("weapon_knife");
                     foreach (var e in keep) p.GiveNamedItem(e);
                     if (kit) p.GiveNamedItem(Catalog.Defuser);
+                    if (armor > 0)
+                    {
+                        p.GiveNamedItem(helmet ? Catalog.KevlarHelmet : Catalog.Kevlar);
+                        AddTimer(0.1f, () =>
+                        {
+                            if (p.PlayerPawn.Value is not { } pw) return;
+                            pw.ArmorValue = armor;
+                            Utilities.SetStateChanged(pw, "CCSPlayerPawn", "m_ArmorValue");
+                        });
+                    }
                 });
             });
         }

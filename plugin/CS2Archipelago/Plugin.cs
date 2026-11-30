@@ -50,6 +50,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         Ap = new ApClient(this);
         RegisterRoundTracking();
         RegisterEconomy();
+        RegisterScenarios();
         HookBuys();
         if (Config.DebugApi.Enabled)
         {

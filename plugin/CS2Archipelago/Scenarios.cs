@@ -1,0 +1,134 @@
+using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Entities.Constants;
+using CounterStrikeSharp.API.Modules.Utils;
+
+namespace CS2Archipelago;
+
+/// Scenarios (brief 4.4), started from the menu once the chosen map is loaded. The server never
+/// changes game_type / game_mode: every scenario is competitive (0/1) driven by cvars and the plugin.
+public partial class ApPlugin
+{
+    internal bool ScenarioLive;              // a scenario round is being played (not the hub)
+
+    internal void StartScenario()
+    {
+        switch (State.CurrentScenario)
+        {
+            case "Classic": StartClassic(); break;
+            default:
+                Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
+                break;
+        }
+    }
+
+    private string MapItemName => Catalog.Maps.FirstOrDefault(m => m.Code == Server.MapName).Name ?? Server.MapName;
+
+    private long SlotInt(string key, long fallback) =>
+        Ap.SlotData.TryGetValue(key, out var v) && v != null && long.TryParse(v.ToString(), out var n) ? n : fallback;
+
+    /// Number of allied bots: one per Allied Bot item (max 4), unless switched off in the menu or in the YAML.
+    internal int AlliedBots => State.AlliesEnabled && SlotInt("allied_bots", 1) == 1 ? Math.Min(4, State.Count("Allied Bot")) : 0;
+
+    /// Bots: kicked, then `enemies` on the enemy team and `allies` on the player's, expert.
+    private void SetupBots(CsTeam playerTeam, int enemies, int allies)
+    {
+        var enemy = playerTeam == CsTeam.Terrorist ? "ct" : "t";
+        var own = playerTeam == CsTeam.Terrorist ? "t" : "ct";
+        var cmds = new List<string> { "bot_kick", "bot_quota_mode normal", "bot_join_team any", "bot_difficulty 3", "bot_quota 0" };
+        for (var i = 0; i < enemies; i++) cmds.Add($"bot_add_{enemy}");
+        for (var i = 0; i < allies; i++) cmds.Add($"bot_add_{own}");
+        Server.ExecuteCommand(string.Join("; ", cmds));
+    }
+
+    // ---------------------------------------------------------------- Classic
+
+    /// Classic (brief 4.4): bomb match against 5 bots, MR8 by default (YAML classic_format), native
+    /// halftime side switch, a draw is a loss (no overtime). Bots get $6000 every round.
+    private void StartClassic()
+    {
+        var mr = (int)SlotInt("classic_format", 8);
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        if (me == null) return;
+        if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.SwitchTeam(CsTeam.Terrorist);
+        var team = (CsTeam)me.TeamNum;
+        Server.ExecuteCommand(string.Join("; ",
+            "sv_cheats 0", "sv_infinite_ammo 0", "sv_showimpacts 0", "mp_respawn_on_death_t 0", "mp_respawn_on_death_ct 0",
+            "mp_buy_anywhere 0", "mp_buytime 20", "mp_freezetime 15", "mp_roundtime 1.92", "mp_roundtime_defuse 1.92",
+            "mp_ignore_round_win_conditions 0", "mp_give_player_c4 1", "mp_limitteams 0", "mp_autoteambalance 0",
+            $"mp_maxrounds {2 * mr}", "mp_halftime 1", "mp_match_can_clinch 1", "mp_overtime_enable 0",
+            "mp_match_end_restart 0", "mp_match_end_changelevel 0", "mp_warmuptime 0"));
+        SetupBots(team, 5, AlliedBots);
+        ScenarioLive = true;
+        Announce($"Classique sur {MapItemName} : MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
+        Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
+    }
+
+    private void RegisterScenarios()
+    {
+        // bots: $6000 every round (brief 4.4), set before they buy
+        RegisterEventHandler<EventRoundPrestart>((_, _) =>
+        {
+            if (!ScenarioLive) return HookResult.Continue;
+            Server.NextFrame(() =>
+            {
+                Server.ExecuteCommand("bot_difficulty 3");
+                foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true }))
+                    if (b.InGameMoneyServices is { } m)
+                    {
+                        m.Account = 6000;
+                        Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
+                    }
+            });
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventRoundFreezeEnd>((_, _) =>
+        {
+            if (ScenarioLive) _rounds.Clear();
+            return HookResult.Continue;
+        });
+        // end of the match: won only with more rounds than the enemy (a draw is a loss)
+        RegisterEventHandler<EventCsWinPanelMatch>((_, _) =>
+        {
+            if (!ScenarioLive || State.CurrentScenario != "Classic") return HookResult.Continue;
+            ScenarioLive = false;
+            var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+            var teams = Utilities.FindAllEntitiesByDesignerName<CCSTeam>("cs_team_manager").ToList();
+            var mine = teams.FirstOrDefault(t => me != null && t.TeamNum == me.TeamNum)?.Score ?? 0;
+            var theirs = teams.FirstOrDefault(t => me != null && t.TeamNum is 2 or 3 && t.TeamNum != me.TeamNum)?.Score ?? 0;
+            if (mine > theirs)
+            {
+                Ap.Check($"{MapItemName} - Classic Victory");
+                Announce($"Classique gagné {mine}-{theirs} sur {MapItemName} !");
+                CheckGoal();
+            }
+            else Announce($"Classique perdu {mine}-{theirs}{(mine == theirs ? " (égalité = perdu)" : "")}. !ap pour rejouer.");
+            State.CurrentScenario = "";
+            State.Save();
+            return HookResult.Continue;
+        });
+    }
+
+    /// Goal (brief 4.2): Classic won on every map of the seed.
+    private void CheckGoal()
+    {
+        var maps = SeedMapNames();
+        if (maps.Count > 0 && maps.All(m => State.Checked.Contains($"{m} - Classic Victory")))
+        {
+            Ap.GoalAchieved();
+            Announce("OBJECTIF ATTEINT : Classique gagné sur toutes les maps !");
+        }
+    }
+
+    internal List<string> SeedMapNames() =>
+        Ap.SlotData.TryGetValue("map_names", out var v) && v is Newtonsoft.Json.Linq.JArray a ? a.Select(x => x.ToString()).ToList() : [];
+
+    /// Debug: end the round now, won or lost by the player's team.
+    internal void ForceRound(bool win)
+    {
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        var t = me?.TeamNum == (byte)CsTeam.CounterTerrorist;
+        var ctWins = win ? t : !t;
+        Utilities.GetGameRules()?.TerminateRound(3f, ctWins ? RoundEndReason.CTsWin : RoundEndReason.TerroristsWin);
+    }
+}

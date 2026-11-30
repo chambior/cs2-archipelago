@@ -89,6 +89,9 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
             case "money":
                 s.Money = int.Parse(Arg("amount")); s.Save();
                 return new JsonObject { ["money"] = s.Money };
+            case "round":
+                plugin.ForceRound(Arg("result") == "win");
+                return new JsonObject { ["round"] = Arg("result") };
             case "wstest":
             {
                 // raw websocket from the game process, to tell the network from the client library
@@ -109,7 +112,7 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 }
             }
             default:
-                throw new Exception("unknown command (state, give, take, check, money, wstest)");
+                throw new Exception("unknown command (state, give, take, check, money, round, wstest)");
         }
     }
 }

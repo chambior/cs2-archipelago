@@ -22,17 +22,51 @@ public partial class ApPlugin
         ApplyMoneyCap();
     }
 
+    // per player slot, this round: kills in total and per weapon (location name of the weapon)
+    private readonly Dictionary<int, (int Total, Dictionary<string, int> PerWeapon)> _rounds = new();
+
+    /// Event weapon name -> the multi-kill location's weapon name (apworld MULTIKILL_WEAPONS).
+    private static string? MultikillWeapon(string w)
+    {
+        if (w.StartsWith("knife") || w == "bayonet") return "Knife";
+        return w switch
+        {
+            "hkp2000" => "P2000", "taser" => "Zeus x27", "hegrenade" => "HE Grenade",
+            "inferno" or "molotov" or "incgrenade" => "Molotov/Incendiary",
+            "m4a1_silencer_off" => "M4A1-S", "usp_silencer_off" => "USP-S",
+            _ => Catalog.ByEntity.TryGetValue("weapon_" + w, out var e) ? e.Item : null,
+        };
+    }
+
+    private static readonly HashSet<string> AceWeapons = ["Galil AR", "FAMAS", "AK-47", "M4A4", "M4A1-S", "SG 553", "AUG", "SCAR-20", "G3SG1", "AWP"];
+
+    private int Threshold(string weapon) => weapon switch
+    {
+        "Knife" or "HE Grenade" or "Molotov/Incendiary" => 1,
+        "Zeus x27" => (int)SlotInt("zeus_threshold", 2),
+        _ when AceWeapons.Contains(weapon) => (int)SlotInt("ace_threshold", 5),
+        _ => (int)SlotInt("multikill_threshold", 4),
+    };
+
     private void RegisterRoundTracking()
     {
-        RegisterEventHandler<EventRoundStart>((_, _) => { _killsThisRound.Clear(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { _rounds.Clear(); return HookResult.Continue; });
         RegisterEventHandler<EventPlayerDeath>((e, _) =>
         {
             if (e.Attacker is not { IsValid: true, IsBot: false } a || e.Userid is not { IsValid: true } v || a.Slot == v.Slot)
                 return HookResult.Continue;
             if (a.TeamNum == v.TeamNum) return HookResult.Continue;
-            var n = _killsThisRound[a.Slot] = _killsThisRound.GetValueOrDefault(a.Slot) + 1;
-            // B. kills in a round (the brief counts them in Classic only: scenarios come later)
-            if (n <= 5) Ap.Check(n == 1 ? "1 Kill in a Round" : $"{n} Kills in a Round");
+            // A and B count in Classic only (brief 4.9)
+            if (State.CurrentScenario != "Classic" || !ScenarioLive) return HookResult.Continue;
+            var r = _rounds.TryGetValue(a.Slot, out var cur) ? cur : (Total: 0, PerWeapon: new Dictionary<string, int>());
+            r.Total++;
+            if (r.Total <= 5) Ap.Check(r.Total == 1 ? "1 Kill in a Round" : $"{r.Total} Kills in a Round");
+            if (MultikillWeapon(e.Weapon) is { } w)
+            {
+                var n = r.PerWeapon[w] = r.PerWeapon.GetValueOrDefault(w) + 1;
+                if (n >= Threshold(w)) Ap.Check($"{w} Multi-kill");
+            }
+            _rounds[a.Slot] = r;
             return HookResult.Continue;
         });
     }

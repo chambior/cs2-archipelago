@@ -67,6 +67,11 @@ internal sealed class ApClient(ApPlugin plugin)
     public string StatusLine() => _session == null ? "not connected" :
         $"connected as {_session.Players.ActivePlayer.Name} (slot {_session.ConnectionInfo.Slot})";
 
+    public void GoalAchieved()
+    {
+        try { _session?.SetGoalAchieved(); } catch (Exception e) { plugin.Log($"goal: {e.Message}"); }
+    }
+
     public long LocationId(string name) => _session?.Locations.GetLocationIdFromName(Game, name) ?? -1;
 
     /// A location is done: kept in the state (sent again on the next connection if offline).

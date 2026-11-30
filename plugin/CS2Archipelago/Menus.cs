@@ -95,10 +95,6 @@ public partial class ApPlugin
         else StartScenario();
     }
 
-    /// Scenarios come one by one (brief, step 4.3): for now only the map change.
-    internal void StartScenario() =>
-        Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
-
     // ---------------- Acheter (buy zone and buy time, like the native menu)
 
     /// Same rules as the native buy menu: in the buy zone and during the buy time, unless the

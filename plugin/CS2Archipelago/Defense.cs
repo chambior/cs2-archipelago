@@ -176,7 +176,7 @@ public partial class ApPlugin
             // $6000 of gear like the enemies of the other scenarios (chambior), the kit included
             AddTimer(0.2f, () =>
             {
-                EquipBot(b, 6000);
+                EquipBot(b, 6000, smokes: false);     // no smokes in Defense (chambior: everywhere, unbearable)
                 // always a kit (chambior), even when the $6000 went into an AWP
                 if (b is { IsValid: true, PawnIsAlive: true } && b.PlayerPawn.Value?.ItemServices is { } isv
                     && !new CCSPlayer_ItemServices(isv.Handle).HasDefuser) b.GiveNamedItem(Catalog.Defuser);

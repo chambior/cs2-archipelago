@@ -244,7 +244,7 @@ public partial class ApPlugin
 
     /// A bot's gear for `budget` dollars, the plugin buying for it (bots decide their own buy before
     /// the plugin's money arrives): what it still holds counts, only what is missing is given.
-    internal void EquipBot(CCSPlayerController b, int budget)
+    internal void EquipBot(CCSPlayerController b, int budget, bool smokes = true)
     {
         if (b is not { IsValid: true, PawnIsAlive: true }) return;
         {
@@ -272,7 +272,7 @@ public partial class ApPlugin
             else if (ct) Give(roll < 5 ? "weapon_m4a1_silencer" : "weapon_m4a1", roll < 5 ? 2900 : 3100);
             else Give("weapon_ak47", 2700);
             if (ct) Give(Catalog.Defuser, Catalog.KitPrice);
-            Give("weapon_smokegrenade", 300);
+            if (smokes) Give("weapon_smokegrenade", 300);
             Give("weapon_flashbang", 200);
             Give(ct ? "weapon_incgrenade" : "weapon_molotov", ct ? 500 : 400);
             Give("weapon_hegrenade", 300);

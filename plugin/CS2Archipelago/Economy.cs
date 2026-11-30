@@ -108,10 +108,15 @@ public partial class ApPlugin
     /// The free starting pistol (P2000, or the Glock-18 / USP-S once unlocked and chosen).
     internal string StartPistol => Unlocked(State.StartPistol) ? State.StartPistol : Catalog.StartingPistol;
 
-    /// The game itself gives the starting pistol at spawn, on both sides (swapping the default Glock
-    /// after the spawn did not go through: chambior kept a Glock).
-    internal void ApplyDefaultPistol() =>
-        Server.ExecuteCommand($"mp_t_default_secondary {StartPistol}; mp_ct_default_secondary {StartPistol}");
+    /// The game gives a side's default pistol only if that side can buy it (P2000 as T: it gave the
+    /// Glock anyway). So: the chosen pistol is the game's default on the side that has it, the other
+    /// side gets none from the game and the plugin gives it at spawn (OnHumanSpawn, no take-back).
+    internal void ApplyDefaultPistol()
+    {
+        var t = StartPistol == "weapon_glock" ? "weapon_glock" : "\"\"";
+        var ct = StartPistol == "weapon_glock" ? "\"\"" : StartPistol;
+        Server.ExecuteCommand($"mp_t_default_secondary {t}; mp_ct_default_secondary {ct}");
+    }
 
     private void AddMoney(CCSPlayerController p, int amount)
     {

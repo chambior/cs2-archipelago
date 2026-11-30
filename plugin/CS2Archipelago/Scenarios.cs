@@ -186,6 +186,9 @@ public partial class ApPlugin
                 budget -= price;
                 if (Catalog.ByEntity.TryGetValue(item, out var g) && g.Slot == "primary") hasPrimary = true;
             }
+            // no default pistol from the game on the side the player's pistol is not from (ApplyDefaultPistol)
+            if (!held.Any(n => n == Catalog.StartingPistol || Catalog.ByEntity.TryGetValue(n!, out var e) && e.Slot == "secondary"))
+                b.GiveNamedItem(ct ? Catalog.StartingPistol : "weapon_glock");
             Give(Catalog.KevlarHelmet, Catalog.KevlarPrice + Catalog.HelmetPrice);
             var roll = _rng.Next(10);
             if (budget < 2700) Give(ct ? "weapon_famas" : "weapon_galilar", ct ? 2050 : 1800);

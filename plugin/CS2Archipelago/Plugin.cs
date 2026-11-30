@@ -49,6 +49,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         State = GameState.Load(Path.Combine(ModuleDirectory, "state.json"));
         Ap = new ApClient(this);
         RegisterRoundTracking();
+        RegisterEconomy();
         if (Config.DebugApi.Enabled)
         {
             if (string.IsNullOrEmpty(Config.DebugApi.Token)) Log("DebugApi enabled without Token: not started");

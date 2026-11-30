@@ -1,0 +1,197 @@
+using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Utils;
+
+namespace CS2Archipelago;
+
+/// The game's foundation (brief 4.6, 4.7):
+///  - money and arsenal kept from one scenario / map to the next while alive; dying loses the
+///    arsenal, not the money;
+///  - $800 to start, cap $10000 + $2000 per Money Cap Increase, +$100 per kill per Kill Bonus,
+///    -20 % per category discount, free kevlar / helmet / kit with the progressive items;
+///  - only what is unlocked can be bought: a native purchase of something locked is undone and
+///    refunded (no game signature involved: nothing to repair after a CS2 update);
+///  - P2000 on both sides (or a free Glock-18 / USP-S once unlocked);
+///  - a weapon picked up but not unlocked is taken back at the end of the round.
+public partial class ApPlugin
+{
+    private const string MoneyCap = "Money Cap Increase", KillBonus = "Kill Bonus",
+        Armor = "Progressive Armor", Kit = "Progressive Defuse Kit";
+    private bool _restorePending = true;       // after a map change or a restart: give the saved arsenal back
+
+    internal int MaxMoney => 10000 + 2000 * State.Count(MoneyCap);
+    internal int ArmorLevel => State.Count(Armor);
+    internal int KitLevel => State.Count(Kit);
+
+    internal bool Unlocked(string entity)
+    {
+        entity = Catalog.Normalize(entity);
+        if (entity is Catalog.StartingPistol or "weapon_knife" or "weapon_knife_t" or "weapon_c4") return true;
+        if (entity == Catalog.Kevlar) return ArmorLevel >= 1;
+        if (entity == Catalog.KevlarHelmet) return ArmorLevel >= 2;
+        if (entity == Catalog.Defuser) return KitLevel >= 1;
+        return Catalog.ByEntity.TryGetValue(entity, out var e) && State.Has(e.Item);
+    }
+
+    internal int Price(Catalog.Entry e) =>
+        State.Has($"{e.Category} Discount") ? (int)Math.Round(e.Price * 0.8 / 10) * 10 : e.Price;
+
+    private void RegisterEconomy()
+    {
+        RegisterListener<Listeners.OnMapStart>(_ => _restorePending = true);
+        // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
+        RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { ApplyMoneyCap(); return HookResult.Continue; });
+        RegisterEventHandler<EventPlayerSpawn>((e, _) =>
+        {
+            if (e.Userid is { IsValid: true, IsBot: false } p)
+                AddTimer(0.2f, () => OnHumanSpawn(p));
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventItemPurchase>((e, _) =>
+        {
+            if (e.Userid is { IsValid: true, IsBot: false } p)
+            {
+                var entity = Catalog.Normalize(e.Weapon);
+                Server.NextFrame(() => OnNativePurchase(p, entity));
+            }
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventPlayerDeath>((e, _) =>
+        {
+            if (e.Attacker is { IsValid: true, IsBot: false } a && e.Userid is { IsValid: true } v && a.TeamNum != v.TeamNum
+                && State.Count(KillBonus) > 0)
+                AddMoney(a, 100 * State.Count(KillBonus));
+            if (e.Userid is { IsValid: true, IsBot: false })
+            {
+                // dying loses weapons and equipment, never the money (brief 4.7)
+                State.Arsenal.Clear();
+                State.ArmorValue = 0;
+                State.Helmet = false;
+                State.Save();
+            }
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventRoundEnd>((_, _) =>
+        {
+            foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+                Snapshot(p, takeBackPickups: true);
+            return HookResult.Continue;
+        });
+        RegisterListener<Listeners.OnMapEnd>(() =>
+        {
+            foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+                Snapshot(p, takeBackPickups: false);
+        });
+    }
+
+    internal void ApplyMoneyCap() => Server.ExecuteCommand($"mp_maxmoney {MaxMoney}");
+
+    private void AddMoney(CCSPlayerController p, int amount)
+    {
+        if (p.InGameMoneyServices is not { } m) return;
+        SetMoney(p, m.Account + amount);
+    }
+
+    internal void SetMoney(CCSPlayerController p, int amount)
+    {
+        if (p.InGameMoneyServices is not { } m) return;
+        m.Account = Math.Clamp(amount, 0, MaxMoney);        // above the cap is lost (brief, $300 filler)
+        Utilities.SetStateChanged(p, "CCSPlayerController", "m_pInGameMoneyServices");
+        State.Money = m.Account;
+    }
+
+    /// Money, arsenal and armor of a living player, kept for the next round / map.
+    private void Snapshot(CCSPlayerController p, bool takeBackPickups)
+    {
+        if (p.InGameMoneyServices is { } m) State.Money = m.Account;
+        if (p.PawnIsAlive && p.PlayerPawn.Value is { } pawn)
+        {
+            var held = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }).ToList() ?? [];
+            State.Arsenal.Clear();
+            foreach (var w in held)
+            {
+                var name = Catalog.Normalize(w!.DesignerName);
+                if (name is "weapon_knife" or "weapon_knife_t" or "weapon_c4" || name.StartsWith("weapon_knife")) continue;
+                if (!Unlocked(name))
+                {
+                    if (takeBackPickups) w.Remove();     // picked up, not unlocked: taken back at round end
+                    continue;
+                }
+                State.Arsenal.Add(name);
+            }
+            State.ArmorValue = pawn.ArmorValue;
+            State.Helmet = pawn.ItemServices is { } isv && new CCSPlayer_ItemServices(isv.Handle).HasHelmet;
+        }
+        State.Save();
+    }
+
+    private void OnHumanSpawn(CCSPlayerController p)
+    {
+        if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pawn) return;
+        ApplyMoneyCap();
+        if (_restorePending)
+        {
+            // a map change or a restart: money and arsenal as they were
+            _restorePending = false;
+            SetMoney(p, State.Money);
+            p.RemoveWeapons();
+            p.GiveNamedItem("weapon_knife");
+            foreach (var w in State.Arsenal) p.GiveNamedItem(w);
+            if (State.ArmorValue > 0) p.GiveNamedItem(State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar);
+        }
+        // the starting pistol replaces the team's default one (P2000 both sides, Glock / USP once unlocked)
+        var secondaries = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }
+            && Catalog.ByEntity.TryGetValue(Catalog.Normalize(w.DesignerName), out var e) && e.Slot == "secondary"
+            || w is { IsValid: true } && w.DesignerName == Catalog.StartingPistol).ToList() ?? [];
+        if (secondaries.Count == 0 || secondaries.All(w => !Unlocked(w!.DesignerName)))
+        {
+            foreach (var w in secondaries) w!.Remove();
+            p.GiveNamedItem(Unlocked(State.StartPistol) ? State.StartPistol : Catalog.StartingPistol);
+        }
+        // free equipment from the progressive items
+        if (ArmorLevel >= 3 && pawn.ArmorValue < 100) p.GiveNamedItem(ArmorLevel >= 4 ? Catalog.KevlarHelmet : Catalog.Kevlar);
+        else if (ArmorLevel >= 4 && pawn.ItemServices is { } isv && !new CCSPlayer_ItemServices(isv.Handle).HasHelmet)
+            p.GiveNamedItem(Catalog.KevlarHelmet);
+        if (KitLevel >= 2 && p.TeamNum == (byte)CsTeam.CounterTerrorist) p.GiveNamedItem(Catalog.Defuser);
+    }
+
+    /// A purchase from the native buy menu: refused if locked (item taken back, money refunded),
+    /// discounted otherwise (the difference is refunded).
+    private void OnNativePurchase(CCSPlayerController p, string entity)
+    {
+        if (p is not { IsValid: true } || p.PlayerPawn.Value is not { } pawn) return;
+        int paid;
+        if (entity is Catalog.Kevlar or Catalog.KevlarHelmet or Catalog.Defuser)
+            paid = entity switch { Catalog.Kevlar => Catalog.KevlarPrice, Catalog.Defuser => Catalog.KitPrice, _ => Catalog.KevlarPrice + Catalog.HelmetPrice };
+        else if (Catalog.ByEntity.TryGetValue(entity, out var e)) paid = e.Price;
+        else return;
+
+        if (entity == Catalog.KevlarHelmet && ArmorLevel == 1)
+        {
+            // kevlar unlocked, helmet not yet: keep the kevlar, take the helmet back
+            if (pawn.ItemServices is { } isv1) new CCSPlayer_ItemServices(isv1.Handle).HasHelmet = false;
+            AddMoney(p, Catalog.HelmetPrice);
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} casque pas encore débloqué : remboursé");
+            return;
+        }
+        if (!Unlocked(entity))
+        {
+            if (entity == Catalog.Kevlar || entity == Catalog.KevlarHelmet)
+            {
+                pawn.ArmorValue = 0;
+                Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_ArmorValue");
+                if (pawn.ItemServices is { } isv) new CCSPlayer_ItemServices(isv.Handle).HasHelmet = false;
+            }
+            else
+            {
+                foreach (var w in pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true } && Catalog.Normalize(w.DesignerName) == entity).ToList() ?? [])
+                    w!.Remove();
+            }
+            AddMoney(p, paid);
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué ({entity.Replace("weapon_", "").Replace("item_", "")}) : remboursé");
+            return;
+        }
+        if (Catalog.ByEntity.TryGetValue(entity, out var bought) && Price(bought) < paid) AddMoney(p, paid - Price(bought));
+    }
+}

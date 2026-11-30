@@ -23,5 +23,14 @@ complete locations, set money) is off by default**: enable it only on a private 
 
 State (items received, locations done, money): `plugins/CS2Archipelago/state.json`.
 
+In game (chat): `!shop` buy menu (everything unlocked, both sides' weapons, discounted prices),
+`!pistol` free starting pistol (P2000, or Glock-18 / USP-S once unlocked).
+
+Economy: $800 to start; money and arsenal kept between rounds, scenarios and maps while alive
+(death: weapons lost, money kept); cap $10000 + $2000 per Money Cap Increase; +$100 per kill per
+Kill Bonus; -20 % per category Discount; free kevlar / helmet / kit with the 3rd / 4th armor and the
+2nd kit. A native purchase of something locked is undone and refunded (no game signature: nothing
+breaks on a CS2 update); a weapon picked up but locked is taken back at the end of the round.
+
 Status: end-to-end skeleton (connection, items recorded, "N Kills in a Round" sent). Economy,
 purchases, scenarios and achievements come next (see the brief's order).

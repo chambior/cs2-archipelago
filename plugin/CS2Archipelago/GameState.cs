@@ -10,6 +10,10 @@ internal sealed class GameState
     public List<string> Items { get; set; } = new();
     public HashSet<string> Checked { get; set; } = new();
     public int Money { get; set; } = 800;                    // brief 4.6: start with $800
+    public List<string> Arsenal { get; set; } = new();      // weapons held at the last round end (alive)
+    public int ArmorValue { get; set; }
+    public bool Helmet { get; set; }
+    public string StartPistol { get; set; } = "weapon_hkp2000";
 
     private string _path = "";
 

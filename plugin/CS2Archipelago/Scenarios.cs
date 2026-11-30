@@ -70,6 +70,7 @@ public partial class ApPlugin
         switch (State.CurrentScenario)
         {
             case "Classic": StartClassic(); break;
+            case "Prefire": StartPrefire(); break;
             default:
                 Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
                 break;

@@ -48,7 +48,7 @@ internal sealed class ApClient(ApPlugin plugin)
         catch (Exception e)
         {
             var msg = e is AggregateException ae ? ae.Flatten().InnerException?.Message ?? e.Message : e.Message;
-            plugin.Log($"connection error ({e.GetType().Name}): {msg}");
+            plugin.Log($"connection error ({e.GetType().Name}): {msg}\n{e}");
             plugin.Announce($"erreur de connexion : {msg}");
         }
         finally { _gate.Release(); }

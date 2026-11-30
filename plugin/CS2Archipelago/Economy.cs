@@ -328,7 +328,11 @@ public partial class ApPlugin
                 if (armor != null && pw.ArmorValue == 0) p.GiveNamedItem(armor);
             });
             // arrived on the map chosen in the menu: its scenario starts
-            if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap && !ScenarioLive) StartScenario();
+            if (!ScenarioLive)
+            {
+                if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap) StartScenario();
+                else StartDefaultScenario();
+            }
             // the pistol and free gear a little later: never take back in the frame things were given
             AddTimer(0.5f, () => OnHumanSpawn(p));
             return;

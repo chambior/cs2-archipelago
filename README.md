@@ -21,7 +21,7 @@ Gameplay only: the plugin never touches Valve inventory items (skins, knives, gl
 
 - **Goal**: win the Classic match on every map of the seed (MR8 by default, a draw is a loss).
 - **Start**: one map, one random scenario, a P2000 and a knife, $800. Arms Race is open on every unlocked map.
-- **Scenarios** (best-of, BO3 by default): Prefire, Retake, Defense, Survival, Boss; plus Classic (one item per map)
+- **Scenarios** (won once by default, option *wins_required*; a failed attempt starts over at once): Prefire, Retake, Defense, Survival, Boss; plus Classic (one item per map)
   and Arms Race.
 - **Items**: maps, scenarios, Classic per map, 33 weapons, 5 grenades, Zeus, progressive armor (4) and defuse kit (2),
   up to 4 allied bots, discounts, kill bonus, money cap; fillers and traps.
@@ -52,7 +52,7 @@ that map; a clip needs its weapon (a scoped sniper for no-scopes) and a round wi
 | Fillers | 7 | 31 | 55 |
 | *scenariosanity*: items / fillers | 79 / 0 (9 traps) | 103 / 7 | 127 / 15 |
 | *allied_bots off*: items / fillers | 67 / 11 | 75 / 35 | 83 / 59 |
-| *round_locations* (BO3): locations / fillers | 118 / 37 | 190 / 101 | 262 / 165 |
+| *round_locations* (wins_required 3): locations / fillers | 118 / 37 | 190 / 101 | 262 / 165 |
 
 When the pool is too small, traps are dropped first (3 maps + scenariosanity leaves room for 9 traps and no filler).
 

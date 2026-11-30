@@ -12,7 +12,7 @@ Win the Classic match (MR8 by default, a draw is a loss) on every map of the see
 
 ## What are the locations?
 
-Winning a scenario on a map (optionally each round of the best-of), Arms Race (golden knife and win),
+Winning a scenario on a map (optionally each win when a scenario must be won several times), Arms Race (golden knife and win),
 the Classic win of each map, multi-kills with each weapon, kills in a round, rounds without dying,
 and misc achievements (wallbang, airborne kill, last-second defuse…).
 

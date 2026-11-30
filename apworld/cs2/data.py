@@ -35,7 +35,7 @@ MAP_BY_NAME = {m.name: m for m in MAPS}
 
 # ---------------------------------------------------------------- scenarios
 
-# played in a best-of; one location per BO won, per map
+# won N times (option wins_required, 1 by default); one victory location per scenario and map
 BO_SCENARIOS = ["Prefire", "Retake", "Defense", "Survival", "Boss"]
 CLASSIC = "Classic"
 ARMS_RACE = "Arms Race"

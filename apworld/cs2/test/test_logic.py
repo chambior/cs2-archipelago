@@ -81,12 +81,13 @@ class TestScenariosanity(CS2TestBase):
 
 
 class TestRoundLocations(CS2TestBase):
-    options = {"map_count": 3, "round_locations": True, "best_of": "bo5"}
+    options = {"map_count": 3, "round_locations": True, "wins_required": 5}
 
     def test_round_locations_exist(self) -> None:
         m = self.world.maps[0]
-        for r in (1, 2, 3):
+        for r in (1, 2, 3, 4):
             self.assertIn(f"{m} - Retake Round {r} Won", self.world.created_locations)
+        self.assertNotIn(f"{m} - Retake Round 5 Won", self.world.created_locations)
 
 
 class TestElevenMaps(CS2TestBase):

@@ -93,12 +93,11 @@ Counter-Strike 2:
   #############
   # Scenarios #
   #############
-  best_of:
-    # Format of the scenarios played in a best-of (Prefire, Retake, Defense, Survival, Boss).
-    # One round = one game of the best-of.
-    bo1: 0
-    bo3: 50
-    bo5: 0
+  wins_required:
+    # How many times a scenario (Prefire, Retake, Defense, Survival, Boss) must be won on a map for
+    # its victory location. A failed attempt starts over at once and does not count.
+    # Range 1 to 5.
+    1: 50
 
   classic_format:
     # Classic match length: MR8 (first to 9 rounds), MR12 (13) or MR15 (16). A draw is a loss.
@@ -107,7 +106,8 @@ Counter-Strike 2:
     mr15: 0
 
   round_locations:
-    # Adds one location per round won inside each best-of (2 per scenario and map in BO3).
+    # With Wins Required above 1: one location per win before the last (the last one is the
+    # scenario's victory location).
     'false': 50
     'true': 0
 

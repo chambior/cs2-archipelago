@@ -66,6 +66,23 @@ public partial class ApPlugin
         if (moved + add + addOwn > 0) Log($"bots rebalanced: {enemies} enemies, {allies} allies ({moved} moved/kicked, {add + addOwn} added)");
     }
 
+    /// No free mode (chambior): a player arriving with no scenario chosen gets one on this map,
+    /// Classic if unlocked, else Prefire; nothing playable = the menu says what to unlock.
+    internal void StartDefaultScenario()
+    {
+        var map = MapItemName;
+        foreach (var sc in new[] { "Classic", "Prefire" })
+            if (State.Has(map) && ScenarioUnlocked(map, sc))
+            {
+                State.CurrentMap = Server.MapName;
+                State.CurrentScenario = sc;
+                State.Save();
+                StartScenario();
+                return;
+            }
+        Announce("aucun scénario jouable ici : !ap pour choisir une map et un scénario débloqués");
+    }
+
     internal void StartScenario()
     {
         switch (State.CurrentScenario)
@@ -192,9 +209,10 @@ public partial class ApPlugin
                 Announce($"Classique gagné {mine}-{theirs} sur {MapItemName} !");
                 CheckGoal();
             }
-            else Announce($"Classique perdu {mine}-{theirs}{(mine == theirs ? " (égalité = perdu)" : "")}. !ap pour rejouer.");
-            State.CurrentScenario = "";
-            State.Save();
+            else Announce($"Classique perdu {mine}-{theirs}{(mine == theirs ? " (égalité = perdu)" : "")}.");
+            // never back to a free mode (chambior: it would serve to farm achievements): a new match
+            Announce("nouveau match dans 10 s (!ap pour changer de map ou de scénario)");
+            AddTimer(10f, () => { if (!ScenarioLive && State.CurrentScenario == "Classic") StartScenario(); });
             return HookResult.Continue;
         });
     }

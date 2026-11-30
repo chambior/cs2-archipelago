@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from . import CS2World
 
 LOCATION_BASE = 73_200_000
-MAX_ROUNDS = 3   # rounds won in a BO5
+MAX_ROUNDS = 4   # wins before the last one, Wins Required 5 (IDs: 5 per scenario, 0 unused)
 
 
 class CS2Location(Location):
@@ -69,8 +69,9 @@ LOCATION_GROUPS["Achievements"] = ({kills_in_round(n) for n in KILLS_IN_A_ROUND}
                                    | {name for name, _, _ in MISC_ACHIEVEMENTS})
 
 
-def rounds_to_win(best_of: int) -> int:
-    return best_of // 2 + 1
+def win_locations(wins_required: int) -> int:
+    """Wins with a location of their own: all but the last (the victory location)."""
+    return wins_required - 1
 
 
 def create_regions(world: CS2World) -> None:
@@ -94,7 +95,7 @@ def create_regions(world: CS2World) -> None:
             continue
         add(menu, name)
 
-    rounds = rounds_to_win(world.options.best_of.value) if world.options.round_locations else 0
+    rounds = win_locations(world.options.wins_required.value) if world.options.round_locations else 0
     for m in world.maps:
         region = Region(m, p, mw)
         mw.regions.append(region)

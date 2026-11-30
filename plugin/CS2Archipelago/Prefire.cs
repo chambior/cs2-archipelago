@@ -9,7 +9,8 @@ using CounterStrikeSharp.API.Modules.Utils;
 namespace CS2Archipelago;
 
 /// Prefire (brief 4.4, flow decided with chambior on the cs2-devtools prototype, NOTES.md):
-/// a best-of (YAML best_of, BO3 by default) of attempts. Each attempt is a round: the player (T)
+/// won Wins Required times (YAML wins_required, 1 by default); a failed attempt starts over at once and
+/// does not count (chambior). Each attempt is a round: the player (T)
 /// starts at pf_start with 5 s of freeze time to buy anywhere, the CT bots stand frozen on the
 /// pf_NN points with a PP-Bizon and kevlar; every bot dead = attempt won, the player dead = lost.
 /// The bots' own AI aims and shoots; every 5 s a bot that sees the player is turned toward him.
@@ -22,12 +23,12 @@ public partial class ApPlugin
     // per point, this round: free, held by a living bot, or its bot is dead (never refilled)
     private enum PfPoint { Free, Held, Dead }
     private PfPoint[] _pfState = [];
-    private int _boWon, _boLost;
+    private int _wins;
     private bool _attemptOver;
     private CounterStrikeSharp.API.Modules.Timers.Timer? _pfFaceTimer;
 
     private bool PrefireLive => ScenarioLive && State.CurrentScenario == "Prefire";
-    private int RoundsToWin => (int)SlotInt("best_of", 3) / 2 + 1;
+    private int WinsRequired => (int)Math.Max(1, SlotInt("wins_required", 1));
 
     private static JsonNode? MapDoc(string map)
     {
@@ -58,7 +59,7 @@ public partial class ApPlugin
         if (!LoadPrefire()) { Announce($"pas de parcours prefire enregistré sur {MapItemName}"); return; }
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;
-        if (!resume) { _boWon = 0; _boLost = 0; }
+        if (!resume) _wins = 0;
         if (me.TeamNum != (byte)CsTeam.Terrorist) me.ChangeTeam(CsTeam.Terrorist);
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_respawn_on_death_t 0", "mp_respawn_on_death_ct 0",
@@ -76,26 +77,18 @@ public partial class ApPlugin
         Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team ct; bot_quota {Math.Min(10, _pfPoints.Count)}");
         _pfFaceTimer?.Kill();
         _pfFaceTimer = AddTimer(5f, FaceSeenPlayers, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
-        Announce($"Prefire sur {MapItemName} : {_pfPoints.Count} bots, BO{SlotInt("best_of", 3)} ({RoundsToWin} parcours réussis pour gagner). 5 s pour acheter, mort = parcours perdu.");
+        Announce($"Prefire sur {MapItemName} : {_pfPoints.Count} bots, {WinsRequired} parcours réussi(s) pour gagner. 5 s pour acheter partout ; mort = on recommence le parcours.");
         ExpectRestart(2);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 2");
     }
 
-    private void EndPrefire(bool won)
+    /// Won: the victory location, then a new run of the same course (never a free mode, chambior).
+    private void EndPrefire()
     {
-        ScenarioLive = false;
-        _pfFaceTimer?.Kill();
-        _pfFaceTimer = null;
-        if (won)
-        {
-            Ap.Check($"{MapItemName} - Prefire Victory");
-            Announce($"Prefire gagné {_boWon}-{_boLost} sur {MapItemName} !");
-            CheckGoal();
-        }
-        else Announce($"Prefire perdu {_boWon}-{_boLost}. !ap pour rejouer.");
-        State.CurrentScenario = "";
-        State.Save();
-        Server.ExecuteCommand("mp_ignore_round_win_conditions 0; mp_buy_anywhere 0; mp_give_player_c4 1; mp_roundtime 1.92; mp_buytime 20; bot_kick; bot_quota 0");
+        Ap.Check($"{MapItemName} - Prefire Victory");
+        Announce($"Prefire gagné sur {MapItemName} ! Nouveau parcours dans 5 s (!ap pour changer).");
+        CheckGoal();
+        AddTimer(5f, () => { if (State.CurrentScenario == "Prefire" && Server.MapName == State.CurrentMap) StartPrefire(); });
     }
 
     private void RegisterPrefire()
@@ -140,23 +133,24 @@ public partial class ApPlugin
             var rules = Utilities.GetGameRules();
             if (!dead.IsBot)
             {
+                // failed: the attempt starts over at once, it does not count
                 _attemptOver = true;
-                _boLost++;
-                Announce($"parcours perdu ({_boWon}-{_boLost})");
-                rules?.TerminateRound(3f, RoundEndReason.CTsWin);
+                Announce("mort : on recommence le parcours");
+                rules?.TerminateRound(1f, RoundEndReason.CTsWin);
             }
             else if (_pfState.Length > 0 && _pfState.All(st => st == PfPoint.Dead))
             {
                 _attemptOver = true;
-                _boWon++;
-                Announce($"parcours réussi ({_boWon}-{_boLost})");
-                if (Ap.SlotData.TryGetValue("round_locations", out var rl) && Convert.ToInt64(rl) == 1)
-                    Ap.Check($"{MapItemName} - Prefire Round {_boWon} Won");
+                _wins++;
                 rules?.TerminateRound(3f, RoundEndReason.TerroristsWin);
+                if (_wins >= WinsRequired) EndPrefire();
+                else
+                {
+                    Announce($"parcours réussi ({_wins}/{WinsRequired})");
+                    if (Ap.SlotData.TryGetValue("round_locations", out var rl) && Convert.ToInt64(rl) == 1)
+                        Ap.Check($"{MapItemName} - Prefire Round {_wins} Won");
+                }
             }
-            else return HookResult.Continue;
-            if (_boWon >= RoundsToWin) AddTimer(2f, () => EndPrefire(true));
-            else if (_boLost >= RoundsToWin) AddTimer(2f, () => EndPrefire(false));
             return HookResult.Continue;
         });
     }

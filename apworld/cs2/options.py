@@ -23,14 +23,13 @@ class MapPool(OptionSet):
     default = frozenset(MAP_NAMES)
 
 
-class BestOf(Choice):
-    """Format of the scenarios played in a best-of (Prefire, Retake, Defense, Survival, Boss).
-    One round = one game of the best-of."""
-    display_name = "Best Of"
-    option_bo1 = 1
-    option_bo3 = 3
-    option_bo5 = 5
-    default = 3
+class WinsRequired(Range):
+    """How many times a scenario (Prefire, Retake, Defense, Survival, Boss) must be won on a map for
+    its victory location. A failed attempt starts over at once and does not count."""
+    display_name = "Wins Required"
+    range_start = 1
+    range_end = 5
+    default = 1
 
 
 class ClassicFormat(Choice):
@@ -43,7 +42,8 @@ class ClassicFormat(Choice):
 
 
 class RoundLocations(Toggle):
-    """Adds one location per round won inside each best-of (2 per scenario and map in BO3)."""
+    """With Wins Required above 1: one location per win before the last (the last one is the
+    scenario's victory location)."""
     display_name = "Round Locations"
 
 
@@ -98,7 +98,7 @@ class TrapCount(Range):
 class CS2Options(PerGameCommonOptions):
     map_count: MapCount
     map_pool: MapPool
-    best_of: BestOf
+    wins_required: WinsRequired
     classic_format: ClassicFormat
     round_locations: RoundLocations
     scenariosanity: Scenariosanity
@@ -112,7 +112,7 @@ class CS2Options(PerGameCommonOptions):
 
 OPTION_GROUPS = [
     OptionGroup("Maps", [MapCount, MapPool]),
-    OptionGroup("Scenarios", [BestOf, ClassicFormat, RoundLocations, Scenariosanity, AlliedBots]),
+    OptionGroup("Scenarios", [WinsRequired, ClassicFormat, RoundLocations, Scenariosanity, AlliedBots]),
     OptionGroup("Achievements", [AceThreshold, MultiKillThreshold, ZeusThreshold]),
     OptionGroup("Items", [TrapCount]),
 ]

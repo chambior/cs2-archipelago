@@ -74,6 +74,6 @@ class CS2World(World):
             "map_names": self.maps,
             "start_map": MAP_BY_NAME[self.start_map].code,
             "start_scenario": self.start_scenario,
-            **self.options.as_dict("best_of", "classic_format", "round_locations", "scenariosanity", "allied_bots",
+            **self.options.as_dict("wins_required", "classic_format", "round_locations", "scenariosanity", "allied_bots",
                                    "ace_threshold", "multikill_threshold", "zeus_threshold", "death_link"),
         }

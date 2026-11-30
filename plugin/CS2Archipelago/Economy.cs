@@ -39,8 +39,9 @@ public partial class ApPlugin
 
     private void RegisterEconomy()
     {
-        RegisterListener<Listeners.OnMapStart>(_ => { _restorePending = true; AddTimer(1f, ApplyDefaultPistol); AddTimer(1f, NoTeamDamageKick); });
+        RegisterListener<Listeners.OnMapStart>(_ => { _restorePending = true; AddTimer(1f, ApplyDefaultPistol); AddTimer(1f, NoTeamDamageKick); AddTimer(1f, ApplyEconomyCvars); });
         NoTeamDamageKick();
+        ApplyEconomyCvars();
         ApplyDefaultPistol();
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
@@ -138,6 +139,16 @@ public partial class ApPlugin
     /// server). gungnir.cfg sets it at start, but the competitive config loaded with each map resets it.
     internal void NoTeamDamageKick() =>
         Server.ExecuteCommand("mp_autokick 0; mp_td_dmgtowarn 100000; mp_td_dmgtokick 100000; mp_td_spawndmgthreshold 100000");
+
+    /// The seed's economy (chambior, 2026-11-30): $800 at the very start of the seed (GameState),
+    /// a flat $1200 per round lost, nothing for a win, a plant or a defuse: the rest is kill rewards.
+    internal void ApplyEconomyCvars() => Server.ExecuteCommand(string.Join("; ",
+        "cash_team_loser_bonus 1200", "cash_team_loser_bonus_consecutive_rounds 0", "mp_starting_losses 0",
+        "cash_team_terrorist_win_bomb 0", "cash_team_elimination_bomb_map 0", "cash_team_win_by_defusing_bomb 0",
+        "cash_team_win_by_time_running_out_bomb 0", "cash_team_planted_bomb_but_defused 0",
+        "cash_player_bomb_planted 0", "cash_player_bomb_defused 0",
+        "cash_team_elimination_hostage_map_t 0", "cash_team_elimination_hostage_map_ct 0",
+        "cash_team_win_by_hostage_rescue 0", "cash_team_win_by_time_running_out_hostage 0"));
 
     internal void ApplyDefaultPistol()
     {

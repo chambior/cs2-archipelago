@@ -114,6 +114,7 @@ public partial class ApPlugin
             $"mp_maxrounds {2 * mr}", "mp_halftime 1", "mp_match_can_clinch 1", "mp_overtime_enable 0",
             "mp_match_end_restart 0", "mp_match_end_changelevel 0", "mp_warmuptime 0"));
         NoTeamDamageKick();
+        ApplyEconomyCvars();
         SetupBots(team, 5, AlliedBots);
         ScenarioLive = true;
         _teamsToEnforce = (team, 5, AlliedBots);

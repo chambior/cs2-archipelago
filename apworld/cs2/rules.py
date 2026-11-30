@@ -43,7 +43,7 @@ def set_rules(world: CS2World) -> None:
     # what it takes to win each scenario
     win_req: dict[str, Rule] = {
         "Prefire": lambda s: s.has_any(HEADSHOT_WEAPONS, p),
-        "Retake": lambda s: kevlar(s) and kit(s) and s.has_any(RETAKE_PRIMARIES, p),
+        "Retake": lambda s: helmet(s) and kit(s) and s.has_any(RETAKE_PRIMARIES, p),   # kevlar + helmet (chambior 2026-11-30)
         "Defense": lambda s: kevlar(s) and s.has_any(DEFENSE_PRIMARIES, p),
         "Survival": lambda s: kevlar(s) and s.has_any(DEFENSE_PRIMARIES, p),
         "Boss": lambda s: helmet(s) and s.has_any(CLASSIC_PRIMARIES, p) and bots(s, 2),

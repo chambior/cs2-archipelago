@@ -183,8 +183,21 @@ public partial class ApPlugin
         var carrier = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }
             && p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == "weapon_c4") == true);
         if (carrier == null) return;
-        TakeWeapon(carrier, "weapon_c4");
-        AddTimer(0.5f, () => { if (me is { IsValid: true, PawnIsAlive: true }) me.GiveNamedItem("weapon_c4"); });
+        // the same bomb, dropped by the bot and moved to the player's feet (a new one given with
+        // GiveNamedItem is not a real bomb for the game: shown on the HUD, not on the radar, not plantable)
+        var c4 = carrier.PlayerPawn.Value!.WeaponServices!.MyWeapons.Select(h => h.Value).First(w => w?.DesignerName == "weapon_c4")!;
+        carrier.ExecuteClientCommandFromServer("use weapon_c4");
+        AddTimer(0.1f, () =>
+        {
+            if (carrier is not { IsValid: true, PawnIsAlive: true } || !c4.IsValid) return;
+            carrier.DropActiveWeapon();
+            AddTimer(0.1f, () =>
+            {
+                if (!c4.IsValid || me is not { IsValid: true, PawnIsAlive: true } || me.PlayerPawn.Value?.AbsOrigin is not { } o) return;
+                c4.Teleport(new CounterStrikeSharp.API.Modules.Utils.Vector(o.X, o.Y, o.Z + 8),
+                    new CounterStrikeSharp.API.Modules.Utils.QAngle(0, 0, 0), new CounterStrikeSharp.API.Modules.Utils.Vector(0, 0, 0));
+            });
+        });
     }
 
     /// Goal (brief 4.2): Classic won on every map of the seed.

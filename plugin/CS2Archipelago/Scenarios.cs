@@ -104,20 +104,11 @@ public partial class ApPlugin
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} c'est le scénario qui choisit ton équipe");
             return HookResult.Handled;
         });
-        // bots: $6000 every round (brief 4.4), set before they buy
-        RegisterEventHandler<EventRoundPrestart>((_, _) =>
+        // bots: $6000 of gear every round (brief 4.4). Setting their money is too late (they decide
+        // their buy at the start of the freeze time with the game's money): the plugin buys for them.
+        RegisterEventHandler<EventRoundStart>((_, _) =>
         {
-            if (!ScenarioLive) return HookResult.Continue;
-            Server.NextFrame(() =>
-            {
-                Server.ExecuteCommand("bot_difficulty 3");
-                foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true }))
-                    if (b.InGameMoneyServices is { } m)
-                    {
-                        m.Account = 6000;
-                        Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
-                    }
-            });
+            if (ScenarioLive && State.CurrentScenario is "Classic") AddTimer(1f, EquipBots);
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
@@ -150,6 +141,37 @@ public partial class ApPlugin
             State.Save();
             return HookResult.Continue;
         });
+    }
+
+    private readonly Random _rng = new();
+
+    /// A $6000 buy for every living bot: kevlar + helmet, a rifle for its side (sometimes the AWP),
+    /// grenades, a kit for CTs; what is left stays as money.
+    private void EquipBots()
+    {
+        Server.ExecuteCommand("bot_difficulty 3");
+        foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }))
+        {
+            var ct = b.TeamNum == (byte)CsTeam.CounterTerrorist;
+            var budget = 6000;
+            void Give(string item, int price) { if (budget >= price) { b.GiveNamedItem(item); budget -= price; } }
+            Give(Catalog.KevlarHelmet, Catalog.KevlarPrice + Catalog.HelmetPrice);
+            var roll = _rng.Next(10);
+            if (roll == 0) Give("weapon_awp", 4750);
+            else if (ct) Give(roll < 5 ? "weapon_m4a1_silencer" : "weapon_m4a1", roll < 5 ? 2900 : 3100);
+            else Give("weapon_ak47", 2700);
+            if (ct) Give(Catalog.Defuser, Catalog.KitPrice);
+            Give("weapon_smokegrenade", 300);
+            Give("weapon_flashbang", 200);
+            Give(ct ? "weapon_incgrenade" : "weapon_molotov", ct ? 500 : 400);
+            Give("weapon_hegrenade", 300);
+            if (b.InGameMoneyServices is { } m)
+            {
+                m.Account = budget;
+                Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
+            }
+            b.ExecuteClientCommandFromServer("slot1");
+        }
     }
 
     /// Goal (brief 4.2): Classic won on every map of the seed.

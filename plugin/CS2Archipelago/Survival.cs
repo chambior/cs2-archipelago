@@ -6,12 +6,13 @@ using CounterStrikeSharp.API.Modules.Utils;
 namespace CS2Archipelago;
 
 /// Survival (brief 4.4): free-for-all deathmatch against 15 bots that respawn, made with the game's
-/// own settings in competitive (mp_teammates_are_enemies, respawn on death, random spawns): no mode
-/// change. 25 kills without dying = won (Wins Required times); a death = the attempt starts over at
-/// once. No allied bots (brief 4.5). Bots: $6000 of gear at each spawn (brief 4.4).
+/// own settings in competitive (mp_teammates_are_enemies, respawn on death; spawns placed by the
+/// plugin): no mode change. 25 kills = won (Wins Required times); a death costs 5 kills (chambior,
+/// 25 without dying was too hard). No allied bots (brief 4.5). Bots: $6000 of gear at each spawn (brief 4.4).
 public partial class ApPlugin
 {
     private const int SurvivalBots = 15, SurvivalKills = 25;
+    private int SurvivalDeathCost => (int)Math.Clamp(SlotInt("survival_death_cost", 5), 0, SurvivalKills);   // YAML (chambior)
     private int _svKills, _svWins;
     private bool _svOver;
 
@@ -89,7 +90,7 @@ public partial class ApPlugin
         // 15 bots, split over both teams (10 per team at most); everyone is an enemy
         Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team any; bot_quota {SurvivalBots}");
         Announce($"Survie sur {MapItemName} : chacun pour soi contre {SurvivalBots} bots qui réapparaissent. " +
-                 $"{SurvivalKills} kills sans mourir pour gagner ({WinsRequired} fois) ; mort = on recommence.");
+                 $"{SurvivalKills} kills pour gagner ({WinsRequired} fois) ; une mort coûte {SurvivalDeathCost} kills.");
         ExpectRestart(2);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 2");
     }
@@ -130,9 +131,10 @@ public partial class ApPlugin
             if (!SurvivalLive || _svOver) return HookResult.Continue;
             if (e.Userid is { IsValid: true, IsBot: false })
             {
-                _svOver = true;
-                Announce($"mort à {_svKills} kills : on recommence");
-                Utilities.GetGameRules()?.TerminateRound(1f, RoundEndReason.CTsWin);
+                // a death costs 5 kills, it does not start over (chambior: 25 without dying is too hard);
+                // the player respawns like the bots
+                _svKills = Math.Max(0, _svKills - SurvivalDeathCost);
+                Announce($"mort : -{SurvivalDeathCost} kills ({_svKills}/{SurvivalKills})");
                 return HookResult.Continue;
             }
             if (e.Attacker is not { IsValid: true, IsBot: false } || e.Userid is not { IsValid: true }) return HookResult.Continue;

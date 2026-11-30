@@ -111,6 +111,12 @@ Counter-Strike 2:
     'false': 50
     'true': 0
 
+  survival_death_cost:
+    # Survival (25 kills against 15 respawning bots): how many kills a death takes away.
+    # 25 = a death starts the count over.
+    # Range 0 to 25.
+    5: 50
+
   scenariosanity:
     # Each scenario is unlocked map by map ("Mirage Retake") instead of everywhere at once ("Retake").
     # The starting scenario stays unlocked on every map.

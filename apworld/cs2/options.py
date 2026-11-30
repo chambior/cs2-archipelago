@@ -47,6 +47,15 @@ class RoundLocations(Toggle):
     display_name = "Round Locations"
 
 
+class SurvivalDeathCost(Range):
+    """Survival (25 kills against 15 respawning bots): how many kills a death takes away.
+    25 = a death starts the count over."""
+    display_name = "Survival Death Cost"
+    range_start = 0
+    range_end = 25
+    default = 5
+
+
 class Scenariosanity(Toggle):
     """Each scenario is unlocked map by map ("Mirage Retake") instead of everywhere at once ("Retake").
     The starting scenario stays unlocked on every map."""
@@ -101,6 +110,7 @@ class CS2Options(PerGameCommonOptions):
     wins_required: WinsRequired
     classic_format: ClassicFormat
     round_locations: RoundLocations
+    survival_death_cost: SurvivalDeathCost
     scenariosanity: Scenariosanity
     allied_bots: AlliedBots
     ace_threshold: AceThreshold
@@ -112,7 +122,7 @@ class CS2Options(PerGameCommonOptions):
 
 OPTION_GROUPS = [
     OptionGroup("Maps", [MapCount, MapPool]),
-    OptionGroup("Scenarios", [WinsRequired, ClassicFormat, RoundLocations, Scenariosanity, AlliedBots]),
+    OptionGroup("Scenarios", [WinsRequired, ClassicFormat, RoundLocations, SurvivalDeathCost, Scenariosanity, AlliedBots]),
     OptionGroup("Achievements", [AceThreshold, MultiKillThreshold, ZeusThreshold]),
     OptionGroup("Items", [TrapCount]),
 ]

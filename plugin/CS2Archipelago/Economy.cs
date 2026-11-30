@@ -38,12 +38,14 @@ public partial class ApPlugin
 
     private void RegisterEconomy()
     {
-        RegisterListener<Listeners.OnMapStart>(_ => _restorePending = true);
+        RegisterListener<Listeners.OnMapStart>(_ => { _restorePending = true; AddTimer(1f, ApplyDefaultPistol); });
+        ApplyDefaultPistol();
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
             ApplyMoneyCap();
+            ApplyDefaultPistol();
             // the money is saved here, once the round's payouts (loss bonus, win, kills) are in: saved at
             // the round end it missed them, and a restore then wiped the loss bonus (chambior respawned broke)
             if (!_restorePending)
@@ -102,6 +104,14 @@ public partial class ApPlugin
 
     /// Kept for the callers: the native buy block is now the CanAcquire hook (BuyBlock.cs).
     internal void UpdateProhibited() { }
+
+    /// The free starting pistol (P2000, or the Glock-18 / USP-S once unlocked and chosen).
+    internal string StartPistol => Unlocked(State.StartPistol) ? State.StartPistol : Catalog.StartingPistol;
+
+    /// The game itself gives the starting pistol at spawn, on both sides (swapping the default Glock
+    /// after the spawn did not go through: chambior kept a Glock).
+    internal void ApplyDefaultPistol() =>
+        Server.ExecuteCommand($"mp_t_default_secondary {StartPistol}; mp_ct_default_secondary {StartPistol}");
 
     private void AddMoney(CCSPlayerController p, int amount)
     {
@@ -200,15 +210,12 @@ public partial class ApPlugin
             AddTimer(0.5f, () => OnHumanSpawn(p));
             return;
         }
-        // the starting pistol replaces the team's default one (P2000 both sides, Glock / USP once unlocked)
-        var secondaries = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }
-            && Catalog.ByEntity.TryGetValue(Catalog.Normalize(w.DesignerName), out var e) && e.Slot == "secondary"
-            || w is { IsValid: true } && w.DesignerName == Catalog.StartingPistol).ToList() ?? [];
-        if (secondaries.Count == 0 || secondaries.All(w => !Unlocked(w!.DesignerName)))
-        {
-            foreach (var w in secondaries) TakeWeapon(p, w!.DesignerName);
-            p.GiveNamedItem(Unlocked(State.StartPistol) ? State.StartPistol : Catalog.StartingPistol);
-        }
+        // the starting pistol is the game's default secondary (ApplyDefaultPistol): only a player left
+        // without any pistol gets one here (no take-back right after spawn: it did not go through)
+        var hasSecondary = pawn.WeaponServices?.MyWeapons.Any(h => h.Value is { IsValid: true } w
+            && (w.DesignerName == Catalog.StartingPistol
+                || Catalog.ByEntity.TryGetValue(Catalog.Normalize(w.DesignerName), out var e) && e.Slot == "secondary")) ?? false;
+        if (!hasSecondary) p.GiveNamedItem(StartPistol);
         // free equipment from the progressive items
         if (ArmorLevel >= 3 && pawn.ArmorValue < 100) p.GiveNamedItem(ArmorLevel >= 4 ? Catalog.KevlarHelmet : Catalog.Kevlar);
         else if (ArmorLevel >= 4 && pawn.ItemServices is { } isv && !new CCSPlayer_ItemServices(isv.Handle).HasHelmet)

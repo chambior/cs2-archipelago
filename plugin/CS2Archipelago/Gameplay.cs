@@ -20,6 +20,7 @@ public partial class ApPlugin
         Announce($"reçu {ChatColors.Green}{name}{ChatColors.Default}{who}");
         UpdateProhibited();
         ApplyMoneyCap();
+        ApplyDefaultPistol();
     }
 
     // per player slot, this round: kills in total and per weapon (location name of the weapon)

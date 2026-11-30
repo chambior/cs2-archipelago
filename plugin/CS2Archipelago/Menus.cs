@@ -188,6 +188,7 @@ public partial class ApPlugin
             {
                 State.StartPistol = entity;
                 State.Save();
+                ApplyDefaultPistol();
                 p.PrintToChat($" {ChatColors.Green}[AP]{ChatColors.Default} pistolet de départ : {label} (au prochain round)");
             });
         Opt("P2000", Catalog.StartingPistol);

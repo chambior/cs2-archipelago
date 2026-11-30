@@ -106,9 +106,15 @@ public partial class ApPlugin
         });
         // bots: $6000 of gear every round (brief 4.4). Setting their money is too late (they decide
         // their buy at the start of the freeze time with the game's money): the plugin buys for them.
+        // no money of their own: they would buy on top of the gear the plugin gives them
+        RegisterEventHandler<EventRoundPrestart>((_, _) =>
+        {
+            if (ScenarioLive && State.CurrentScenario is "Classic") ZeroBotMoney();
+            return HookResult.Continue;
+        });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
-            if (ScenarioLive && State.CurrentScenario is "Classic") { AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
+            if (ScenarioLive && State.CurrentScenario is "Classic") { ZeroBotMoney(); AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
@@ -145,6 +151,16 @@ public partial class ApPlugin
 
     private readonly Random _rng = new();
 
+    private void ZeroBotMoney()
+    {
+        foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true }))
+            if (b.InGameMoneyServices is { } m)
+            {
+                m.Account = 0;
+                Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
+            }
+    }
+
     /// A buy for every living bot ($6000 enemies, $3000 allies): kevlar + helmet, a rifle for its side
     /// (sometimes the AWP; Galil / FAMAS when the budget is short),
     /// grenades, a kit for CTs; what is left stays as money.
@@ -157,7 +173,19 @@ public partial class ApPlugin
             var ct = b.TeamNum == (byte)CsTeam.CounterTerrorist;
             // enemies $6000, allied bots $3000 (chambior)
             var budget = me != null && b.TeamNum == me.TeamNum ? 3000 : 6000;
-            void Give(string item, int price) { if (budget >= price) { b.GiveNamedItem(item); budget -= price; } }
+            // what a surviving bot still holds counts: only what is missing is given
+            var held = b.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value?.DesignerName).Where(n => n != null).ToHashSet() ?? [];
+            var hasPrimary = held.Any(n => Catalog.ByEntity.TryGetValue(n!, out var e) && e.Slot == "primary");
+            var armored = (b.PlayerPawn.Value?.ArmorValue ?? 0) > 0;
+            void Give(string item, int price)
+            {
+                if (budget < price || held.Contains(item)) return;
+                if (Catalog.ByEntity.TryGetValue(item, out var e) && e.Slot == "primary" && hasPrimary) return;
+                if (item == Catalog.KevlarHelmet && armored) return;
+                b.GiveNamedItem(item);
+                budget -= price;
+                if (Catalog.ByEntity.TryGetValue(item, out var g) && g.Slot == "primary") hasPrimary = true;
+            }
             Give(Catalog.KevlarHelmet, Catalog.KevlarPrice + Catalog.HelmetPrice);
             var roll = _rng.Next(10);
             if (budget < 2700) Give(ct ? "weapon_famas" : "weapon_galilar", ct ? 2050 : 1800);
@@ -169,11 +197,6 @@ public partial class ApPlugin
             Give("weapon_flashbang", 200);
             Give(ct ? "weapon_incgrenade" : "weapon_molotov", ct ? 500 : 400);
             Give("weapon_hegrenade", 300);
-            if (b.InGameMoneyServices is { } m)
-            {
-                m.Account = budget;
-                Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
-            }
             b.ExecuteClientCommandFromServer("slot1");
         }
     }

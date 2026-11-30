@@ -1,3 +1,4 @@
+using CounterStrikeSharp.API.Modules.Cvars;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Utils;
@@ -43,6 +44,20 @@ public partial class ApPlugin
         ApplyDefaultPistol();
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
+        // the halftime resets money and weapons on the game's side ($800, pistols): the economy of the
+        // seed goes on, so they are given back like after a map change (chambior back to $800 at round 9)
+        RegisterEventHandler<EventRoundPrestart>((_, _) =>
+        {
+            var rules = Utilities.GetGameRules();
+            var max = ConVar.Find("mp_maxrounds")?.GetPrimitiveValue<int>() ?? 0;
+            var half = ConVar.Find("mp_halftime")?.GetPrimitiveValue<bool>() ?? false;
+            if (rules != null && half && max > 0 && rules.TotalRoundsPlayed == max / 2 && !rules.WarmupPeriod)
+            {
+                _restorePending = true;
+                Log($"halftime: money ({State.Money} $) and arsenal given back");
+            }
+            return HookResult.Continue;
+        });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
             ApplyMoneyCap();
@@ -92,6 +107,13 @@ public partial class ApPlugin
         {
             foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                 Snapshot(p, takeBackPickups: true);
+            // the money with this round's payouts (they come a little after the event), for the halftime
+            AddTimer(3f, () =>
+            {
+                foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+                    if (p.InGameMoneyServices is { } m) State.Money = m.Account;
+                State.Save();
+            });
             return HookResult.Continue;
         });
         RegisterListener<Listeners.OnMapEnd>(() =>

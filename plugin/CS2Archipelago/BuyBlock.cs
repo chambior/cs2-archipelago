@@ -8,12 +8,14 @@ namespace CS2Archipelago;
 
 /// Blocking a purchase before the game charges for it: CCSPlayer_ItemServices::CanAcquire, whose
 /// signature ships with CounterStrikeSharp's gamedata (repaired by CounterStrikeSharp after a CS2
-/// update, not by us). Only humans and only buys: bots buy anything, picking up is allowed (brief).
+/// update, not by us). Only humans: bots buy anything. Picking up a locked weapon is refused too
+/// (chambior): taking it back afterwards either failed or crashed the client.
 /// If the hook cannot be set, the after-purchase fallback (Economy.OnNativePurchase) still applies.
 /// mp_items_prohibited was tried first: it blocks nothing on this server (CS2 1.42).
 public partial class ApPlugin
 {
     private bool _canAcquireHooked;
+    private readonly Dictionary<(int, string), DateTime> _pickupWarned = new();
 
     private void HookBuys()
     {
@@ -37,7 +39,8 @@ public partial class ApPlugin
     {
         try
         {
-            if ((AcquireMethod)hook.GetParam<int>(2) != AcquireMethod.Buy) return HookResult.Continue;
+            var method = (AcquireMethod)hook.GetParam<int>(2);
+            if (method is not (AcquireMethod.Buy or AcquireMethod.PickUp)) return HookResult.Continue;
             var itemPtr = hook.GetParam<nint>(1);
             if (itemPtr == 0) return HookResult.Continue;
             var defIndex = new CEconItemView(itemPtr).ItemDefinitionIndex;
@@ -50,8 +53,17 @@ public partial class ApPlugin
 
             // kevlar + helmet with only the kevlar unlocked: refused, buy the kevlar instead
             if (Unlocked(entity)) return HookResult.Continue;
-            player.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué : {entity.Replace("weapon_", "").Replace("item_", "")}");
             hook.SetReturn(AcquireResult.NotAllowedByProhibition);
+            if (method == AcquireMethod.PickUp)
+            {
+                // asked every tick while standing on the weapon: one message every few seconds
+                var key = (player.Slot, entity);
+                if (_pickupWarned.TryGetValue(key, out var t) && DateTime.UtcNow - t < TimeSpan.FromSeconds(5)) return HookResult.Handled;
+                _pickupWarned[key] = DateTime.UtcNow;
+                player.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas débloqué, pas ramassable : {entity.Replace("weapon_", "").Replace("item_", "")}");
+                return HookResult.Handled;
+            }
+            player.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué : {entity.Replace("weapon_", "").Replace("item_", "")}");
             return HookResult.Handled;
         }
         catch (Exception e)

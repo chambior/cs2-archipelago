@@ -50,6 +50,9 @@ public partial class ApPlugin
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                     if (p.InGameMoneyServices is { } m) State.Money = m.Account;
             State.Save();
+            // weapons picked up but not unlocked are taken back now, in the freeze time (at the round
+            // end the switch-and-drop did not go through: chambior kept a picked-up M4A4)
+            AddTimer(0.5f, TakeBackLocked);
             return HookResult.Continue;
         });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
@@ -114,6 +117,24 @@ public partial class ApPlugin
         State.Money = m.Account;
     }
 
+    private void TakeBackLocked()
+    {
+        foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false, PawnIsAlive: true }))
+        {
+            var held = p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true })
+                .Select(w => w!.DesignerName).ToList() ?? [];
+            var delay = 0f;
+            foreach (var w in held)
+            {
+                if (w.StartsWith("weapon_knife") || w == "weapon_c4" || Unlocked(w)) continue;
+                var name = w;
+                AddTimer(delay, () => TakeWeapon(p, name));      // one at a time: each needs a switch
+                delay += 0.4f;
+                p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} {name.Replace("weapon_", "")} ramassée mais pas débloquée : reprise");
+            }
+        }
+    }
+
     /// Money, arsenal and armor of a living player, kept for the next round / map.
     private void Snapshot(CCSPlayerController p, bool takeBackPickups)
     {
@@ -128,8 +149,7 @@ public partial class ApPlugin
                 if (name is "weapon_knife" or "weapon_knife_t" or "weapon_c4" || name.StartsWith("weapon_knife")) continue;
                 if (!Unlocked(name))
                 {
-                    if (takeBackPickups) TakeWeapon(p, w.DesignerName);     // picked up, not unlocked: taken back at round end
-                    continue;
+                    continue;     // picked up, not unlocked: not saved, taken back at the next round start
                 }
                 State.Arsenal.Add(name);
             }

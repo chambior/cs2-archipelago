@@ -16,12 +16,52 @@ public partial class ApPlugin
     private bool _svOver;
 
     private bool SurvivalLive => ScenarioLive && State.CurrentScenario == "Survival";
+    private List<(float[] Pos, float Yaw)> _svSpawns = new();
+    private readonly Random _svRng = new();
+
+    /// Spawn spots spread over the map: mp_randomspawn does nothing on these maps (chambior), so the
+    /// plugin places everyone itself, on the map's deathmatch spawns when it has some, else on the
+    /// points recorded in game (prefire, defense) and the team spawns.
+    private void LoadSurvivalSpawns()
+    {
+        _svSpawns = new();
+        foreach (var e in Utilities.FindAllEntitiesByDesignerName<CBaseEntity>("info_deathmatch_spawn"))
+            if (e.AbsOrigin is { } o) _svSpawns.Add(([o.X, o.Y, o.Z], e.AbsRotation?.Y ?? 0));
+        if (_svSpawns.Count >= 16) { Log($"survival: {_svSpawns.Count} deathmatch spawns"); return; }
+        if (MapDoc(Server.MapName)?["points"] is System.Text.Json.Nodes.JsonObject pts)
+            foreach (var (_, pt) in pts)
+                if (pt?["pos"] is { } pos && pt["kind"]?.ToString() is "prefire_bot" or "prefire_start" or "defense_bot" or "defense_player")
+                    _svSpawns.Add((F(pos), pt["ang"] is { } a ? F(a)[1] : 0));
+        foreach (var cls in new[] { "info_player_terrorist", "info_player_counterterrorist" })
+            foreach (var e in Utilities.FindAllEntitiesByDesignerName<CBaseEntity>(cls).Take(5))
+                if (e.AbsOrigin is { } o) _svSpawns.Add(([o.X, o.Y, o.Z], e.AbsRotation?.Y ?? 0));
+        Log($"survival: {_svSpawns.Count} spawn spots (recorded points and team spawns)");
+    }
+
+    /// A random spot, away from the player for a bot (not in his face), any for the player.
+    private void PlaceSurvivor(CCSPlayerController p)
+    {
+        if (_svSpawns.Count == 0) return;
+        var me = Utilities.GetPlayers().FirstOrDefault(x => x is { IsValid: true, IsBot: false, PawnIsAlive: true })?.PlayerPawn.Value?.AbsOrigin;
+        var spots = p.IsBot && me != null
+            ? _svSpawns.Where(sp => Math.Abs(sp.Pos[0] - me.X) + Math.Abs(sp.Pos[1] - me.Y) > 1200).ToList()
+            : _svSpawns;
+        if (spots.Count == 0) spots = _svSpawns;
+        var (pos, yaw) = spots[_svRng.Next(spots.Count)];
+        foreach (var delay in new[] { 0.1f, 0.3f })
+            AddTimer(delay, () =>
+            {
+                if (p is { IsValid: true, PawnIsAlive: true })
+                    p.PlayerPawn.Value?.Teleport(new Vector(pos[0], pos[1], pos[2] + 4), new QAngle(0, yaw, 0), new Vector(0, 0, 0));
+            });
+    }
 
     private void StartSurvival(bool resume = false)
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;
         if (!resume) _svWins = 0;
+        LoadSurvivalSpawns();
         if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.ChangeTeam(CsTeam.Terrorist);
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_teammates_are_enemies 1", "mp_randomspawn 1",
@@ -49,6 +89,7 @@ public partial class ApPlugin
 
     private void RegisterSurvival()
     {
+        RegisterListener<Listeners.OnMapStart>(_ => _svSpawns = new());
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
             if (!SurvivalLive) return HookResult.Continue;
@@ -58,6 +99,11 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
         {
+            if (SurvivalLive && e.Userid is { IsValid: true } sp)
+            {
+                if (_svSpawns.Count == 0) LoadSurvivalSpawns();
+                PlaceSurvivor(sp);
+            }
             if (SurvivalLive && e.Userid is { IsValid: true, IsBot: true } b)
                 AddTimer(0.3f, () =>
                 {

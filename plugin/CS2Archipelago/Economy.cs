@@ -157,16 +157,22 @@ public partial class ApPlugin
             // a map change or a restart: money and arsenal as they were
             _restorePending = false;
             SetMoney(p, State.Money);
-            p.RemoveWeapons();
-            // given a moment later: items given in the frame RemoveWeapons ran are lost (seen: no weapon at all)
+            // only what is missing is added: never RemoveWeapons here, it destroyed the bomb the game had
+            // just given (the client kept a ghost bomb: shown, not selectable, not plantable)
             var arsenal = State.Arsenal.ToList();
             var armor = State.ArmorValue > 0 ? (State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar) : null;
             AddTimer(0.1f, () =>
             {
-                if (p is not { IsValid: true, PawnIsAlive: true }) return;
-                p.GiveNamedItem("weapon_knife");
-                foreach (var w in arsenal) p.GiveNamedItem(w);
-                if (armor != null) p.GiveNamedItem(armor);
+                if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pw) return;
+                var held = pw.WeaponServices?.MyWeapons.Select(h => h.Value?.DesignerName).Where(n => n != null).ToHashSet() ?? [];
+                var hasPrimary = held.Any(n => Catalog.ByEntity.TryGetValue(n!, out var e) && e.Slot == "primary");
+                foreach (var w in arsenal)
+                {
+                    if (held.Contains(w)) continue;
+                    if (Catalog.ByEntity.TryGetValue(w, out var e) && e.Slot == "primary" && hasPrimary) continue;
+                    p.GiveNamedItem(w);
+                }
+                if (armor != null && pw.ArmorValue == 0) p.GiveNamedItem(armor);
             });
             // arrived on the map chosen in the menu: its scenario starts
             if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap && !ScenarioLive) StartScenario();

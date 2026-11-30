@@ -10,6 +10,35 @@ namespace CS2Archipelago;
 public partial class ApPlugin
 {
     internal bool ScenarioLive;              // a scenario round is being played (not the hub)
+    // sides to check once the restarted game is up: the game sometimes swaps the whole teams on a
+    // restart (seen: player and bots on the opposite sides, one warmup bot left over)
+    private (CsTeam Player, int Enemies, int Allies)? _teamsToEnforce;
+
+    private void EnforceTeams()
+    {
+        if (_teamsToEnforce is not { } want) return;
+        _teamsToEnforce = null;
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        if (me == null) return;
+        var enemy = want.Player == CsTeam.Terrorist ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+        var changed = false;
+        if (me.TeamNum != (byte)want.Player) { me.SwitchTeam(want.Player); changed = true; }
+        var bots = Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true }).ToList();
+        // the first `Enemies` bots on the enemy side, the next `Allies` with the player, the rest kicked
+        for (var i = 0; i < bots.Count; i++)
+        {
+            var b = bots[i];
+            if (i >= want.Enemies + want.Allies) { Server.ExecuteCommand($"bot_kick \"{b.PlayerName}\""); changed = true; continue; }
+            var side = i < want.Enemies ? enemy : want.Player;
+            if (b.TeamNum != (byte)side) { b.SwitchTeam(side); changed = true; }
+        }
+        Server.ExecuteCommand($"bot_quota {want.Enemies + want.Allies}");
+        if (changed)
+        {
+            Log("teams fixed after the restart");
+            Server.ExecuteCommand("mp_restartgame 1");     // everyone respawns on the right side
+        }
+    }
 
     internal void StartScenario()
     {
@@ -61,6 +90,7 @@ public partial class ApPlugin
             "mp_match_end_restart 0", "mp_match_end_changelevel 0", "mp_warmuptime 0"));
         SetupBots(team, 5, AlliedBots);
         ScenarioLive = true;
+        _teamsToEnforce = (team, 5, AlliedBots);
         Announce($"Classique sur {MapItemName} : MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
     }
@@ -88,6 +118,11 @@ public partial class ApPlugin
                         Utilities.SetStateChanged(b, "CCSPlayerController", "m_pInGameMoneyServices");
                     }
             });
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventRoundStart>((_, _) =>
+        {
+            if (_teamsToEnforce != null) AddTimer(0.5f, EnforceTeams);
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundFreezeEnd>((_, _) =>

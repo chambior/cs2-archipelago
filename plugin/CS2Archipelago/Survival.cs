@@ -68,6 +68,37 @@ public partial class ApPlugin
             });
     }
 
+    private void StartSurvival(bool resume = false)
+    {
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        if (me == null) return;
+        if (!resume) _svWins = 0;
+        LoadSurvivalSpawns();
+        if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.ChangeTeam(CsTeam.Terrorist);
+        Server.ExecuteCommand(string.Join("; ",
+            "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_teammates_are_enemies 1", "mp_randomspawn 1",
+            "mp_respawn_on_death_t 1", "mp_respawn_on_death_ct 1", "mp_respawn_immunitytime 2",
+            "mp_freezetime 5", "mp_buy_anywhere 1", "mp_buytime 9999", "mp_roundtime 60", "mp_roundtime_defuse 60",
+            "mp_give_player_c4 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_warmuptime 0",
+            "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 0", "mp_round_restart_delay 3",
+            "bot_stop 0", "bot_dont_shoot 0", "bot_difficulty 3"));
+        NoTeamDamageKick();
+        ApplyEconomyCvars();
+        ScenarioLive = true;
+        if (resume) return;
+        // 15 bots, split over both teams (10 per team at most); everyone is an enemy
+        Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team any; bot_quota {SurvivalBots}");
+        Announce($"Survie sur {MapItemName} : chacun pour soi contre {SurvivalBots} bots qui réapparaissent. " +
+                 $"{SurvivalKills} kills sans mourir pour gagner ({WinsRequired} fois) ; mort = on recommence.");
+        ExpectRestart(2);
+        Server.ExecuteCommand("mp_warmup_end; mp_restartgame 2");
+    }
+
+    /// The deathmatch settings are taken back by every other scenario start (they set what they need);
+    /// these are the ones only Survival sets.
+    private void LeaveSurvivalSettings() =>
+        Server.ExecuteCommand("mp_teammates_are_enemies 0; mp_randomspawn 0; mp_respawn_on_death_t 0; mp_respawn_on_death_ct 0");
+
     private void RegisterSurvival()
     {
         RegisterListener<Listeners.OnMapStart>(_ => _svSpawns = new());

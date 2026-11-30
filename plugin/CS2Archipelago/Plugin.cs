@@ -1,0 +1,110 @@
+using System.Text.Json.Serialization;
+using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Core.Attributes;
+using CounterStrikeSharp.API.Core.Attributes.Registration;
+using CounterStrikeSharp.API.Modules.Commands;
+using CounterStrikeSharp.API.Modules.Utils;
+
+namespace CS2Archipelago;
+
+public class ApConfig : BasePluginConfig
+{
+    /// Room to join, set with css_ap_connect (kept in this server-side file, never in git).
+    [JsonPropertyName("Server")] public string Server { get; set; } = "";
+    [JsonPropertyName("Slot")] public string Slot { get; set; } = "";
+    [JsonPropertyName("Password")] public string Password { get; set; } = "";
+    /// Connect on load when Server and Slot are set.
+    [JsonPropertyName("AutoConnect")] public bool AutoConnect { get; set; } = true;
+    /// Cheat interface for development (give items, complete locations…). Off by default:
+    /// the repository is public and the server may be.
+    [JsonPropertyName("DebugApi")] public DebugApiConfig DebugApi { get; set; } = new();
+}
+
+public class DebugApiConfig
+{
+    [JsonPropertyName("Enabled")] public bool Enabled { get; set; }
+    [JsonPropertyName("Bind")] public string Bind { get; set; } = "127.0.0.1";
+    [JsonPropertyName("Port")] public int Port { get; set; } = 27081;
+    [JsonPropertyName("Token")] public string Token { get; set; } = "";
+}
+
+[MinimumApiVersion(300)]
+public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
+{
+    public override string ModuleName => "CS2Archipelago";
+    public override string ModuleVersion => "0.1.0";
+    public override string ModuleAuthor => "chambior";
+    public override string ModuleDescription => "Counter-Strike 2 as an Archipelago game";
+
+    public ApConfig Config { get; set; } = new();
+    internal ApClient Ap = null!;
+    internal GameState State = null!;
+    private DebugApi? _debug;
+
+    public void OnConfigParsed(ApConfig config) => Config = config;
+
+    public override void Load(bool hotReload)
+    {
+        State = GameState.Load(Path.Combine(ModuleDirectory, "state.json"));
+        Ap = new ApClient(this);
+        RegisterRoundTracking();
+        if (Config.DebugApi.Enabled)
+        {
+            if (string.IsNullOrEmpty(Config.DebugApi.Token)) Log("DebugApi enabled without Token: not started");
+            else { _debug = new DebugApi(this, Config.DebugApi); _debug.Start(); }
+        }
+        if (Config.AutoConnect && Config.Server != "" && Config.Slot != "")
+            Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
+    }
+
+    public override void Unload(bool hotReload)
+    {
+        _debug?.Stop();
+        Ap.Disconnect();
+        State.Save();
+    }
+
+    internal void Log(string msg) => Console.WriteLine($"[CS2AP] {msg}");
+
+    /// Message to every human, from any thread.
+    internal void Announce(string msg) => Server.NextFrame(() =>
+    {
+        foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+            p.PrintToChat($" {ChatColors.Purple}[AP]{ChatColors.Default} {msg}");
+    });
+
+    // ---------------- console commands (server console / RCON)
+
+    [ConsoleCommand("css_ap_connect", "css_ap_connect <host:port> <slot> [password]: join an Archipelago room")]
+    [CommandHelper(minArgs: 2, usage: "<host:port> <slot> [password]", whoCanExecute: CommandUsage.SERVER_ONLY)]
+    public void CmdConnect(CCSPlayerController? _, CommandInfo info)
+    {
+        Config.Server = info.GetArg(1);
+        Config.Slot = info.GetArg(2);
+        Config.Password = info.ArgCount > 3 ? info.GetArg(3) : "";
+        SaveConfig();
+        Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
+    }
+
+    [ConsoleCommand("css_ap_status", "Archipelago connection and progress")]
+    [CommandHelper(whoCanExecute: CommandUsage.SERVER_ONLY)]
+    public void CmdStatus(CCSPlayerController? _, CommandInfo info) =>
+        info.ReplyToCommand(Ap.StatusLine() + $" | {State.Items.Count} items, {State.Checked.Count} locations");
+
+    [ConsoleCommand("css_ap_disconnect", "Leave the Archipelago room")]
+    [CommandHelper(whoCanExecute: CommandUsage.SERVER_ONLY)]
+    public void CmdDisconnect(CCSPlayerController? _, CommandInfo info) { Ap.Disconnect(); info.ReplyToCommand("disconnected"); }
+
+    /// Writes the current config back (the connection settings), in CounterStrikeSharp's config file.
+    private void SaveConfig()
+    {
+        var path = Path.Combine(Server.GameDirectory, "csgo/addons/counterstrikesharp/configs/plugins", ModuleName, ModuleName + ".json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(Config, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception e) { Log($"could not save the config: {e.Message}"); }
+    }
+}

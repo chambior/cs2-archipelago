@@ -1,0 +1,96 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using CounterStrikeSharp.API;
+
+namespace CS2Archipelago;
+
+/// Cheat interface for development (brief 3, step 4): POST /cmd {"cmd": ..., ...}, header
+/// "Authorization: Bearer <token>". Off by default; enabled by the server-side config only.
+///   state                       items, locations, connection
+///   give {item}                 apply an item as if received (local only, nothing sent)
+///   take {item}                 remove one copy
+///   check {location}            complete a location (sent to the room)
+///   money {amount}              set the stored money
+internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
+{
+    private readonly HttpListener _listener = new();
+    private readonly byte[] _token = Encoding.UTF8.GetBytes(cfg.Token);
+
+    public void Start()
+    {
+        _listener.Prefixes.Add($"http://{cfg.Bind}:{cfg.Port}/");
+        _listener.Start();
+        _ = Task.Run(Loop);
+        plugin.Log($"debug API on http://{cfg.Bind}:{cfg.Port}/");
+    }
+
+    public void Stop() { try { _listener.Stop(); _listener.Close(); } catch { } }
+
+    private async Task Loop()
+    {
+        while (_listener.IsListening)
+        {
+            HttpListenerContext ctx;
+            try { ctx = await _listener.GetContextAsync(); } catch { break; }
+            _ = Task.Run(() => Handle(ctx));
+        }
+    }
+
+    private async Task Handle(HttpListenerContext ctx)
+    {
+        JsonObject res;
+        var code = 200;
+        try
+        {
+            var h = ctx.Request.Headers["Authorization"] ?? "";
+            if (!h.StartsWith("Bearer ") || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(h[7..].Trim()), _token))
+            { code = 401; res = new JsonObject { ["ok"] = false, ["error"] = "unauthorized" }; }
+            else
+            {
+                using var r = new StreamReader(ctx.Request.InputStream);
+                var a = JsonNode.Parse(await r.ReadToEndAsync())!.AsObject();
+                res = await Server.NextFrameAsync(() => Run(a));
+                res["ok"] = true;
+            }
+        }
+        catch (Exception e) { code = 400; res = new JsonObject { ["ok"] = false, ["error"] = e.Message }; }
+        var bytes = Encoding.UTF8.GetBytes(res.ToJsonString());
+        ctx.Response.StatusCode = code;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.OutputStream.WriteAsync(bytes);
+        ctx.Response.Close();
+    }
+
+    private JsonObject Run(JsonObject a)
+    {
+        string Arg(string k) => a[k]?.ToString() ?? throw new Exception($"missing \"{k}\"");
+        var s = plugin.State;
+        switch (Arg("cmd"))
+        {
+            case "state":
+                return new JsonObject
+                {
+                    ["ap"] = plugin.Ap.StatusLine(), ["money"] = s.Money, ["item_index"] = s.ItemIndex,
+                    ["items"] = new JsonArray(s.Items.Select(i => (JsonNode)i).ToArray()),
+                    ["checked"] = new JsonArray(s.Checked.Select(i => (JsonNode)i).ToArray()),
+                };
+            case "give":
+                s.Items.Add(Arg("item")); s.Save();
+                plugin.Announce($"[debug] reçu {Arg("item")}");
+                return new JsonObject { ["count"] = s.Count(Arg("item")) };
+            case "take":
+                s.Items.Remove(Arg("item")); s.Save();
+                return new JsonObject { ["count"] = s.Count(Arg("item")) };
+            case "check":
+                plugin.Ap.Check(Arg("location"));
+                return new JsonObject { ["sent"] = plugin.Ap.LocationId(Arg("location")) > 0 };
+            case "money":
+                s.Money = int.Parse(Arg("amount")); s.Save();
+                return new JsonObject { ["money"] = s.Money };
+            default:
+                throw new Exception("unknown command (state, give, take, check, money)");
+        }
+    }
+}

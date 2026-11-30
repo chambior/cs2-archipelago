@@ -1,0 +1,34 @@
+using System.Text.Json;
+
+namespace CS2Archipelago;
+
+/// What survives a map change or a restart: items received (in order, with the index the room
+/// gave them, so a reconnection does not apply them twice) and locations done.
+internal sealed class GameState
+{
+    public int ItemIndex { get; set; }                       // number of items already applied
+    public List<string> Items { get; set; } = new();
+    public HashSet<string> Checked { get; set; } = new();
+    public int Money { get; set; } = 800;                    // brief 4.6: start with $800
+
+    private string _path = "";
+
+    public static GameState Load(string path)
+    {
+        GameState s;
+        try { s = File.Exists(path) ? JsonSerializer.Deserialize<GameState>(File.ReadAllText(path)) ?? new() : new(); }
+        catch { s = new(); }
+        s._path = path;
+        return s;
+    }
+
+    public void Save()
+    {
+        var tmp = _path + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(tmp, _path, overwrite: true);
+    }
+
+    public int Count(string item) => Items.Count(i => i == item);
+    public bool Has(string item) => Items.Contains(item);
+}

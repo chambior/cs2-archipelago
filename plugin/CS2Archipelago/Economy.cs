@@ -87,14 +87,8 @@ public partial class ApPlugin
 
     internal void ApplyMoneyCap() => Server.ExecuteCommand($"mp_maxmoney {MaxMoney}");
 
-    /// Everything locked goes into mp_items_prohibited: the native buy menu refuses it, nothing is
-    /// bought, so nothing can be sold back (refunding a blocked purchase ourselves let the game's own
-    /// sell-back refund it a second time). No game signature: survives CS2 updates.
-    internal void UpdateProhibited()
-    {
-        var locked = Catalog.DefIndex.Where(kv => !Unlocked(kv.Key)).Select(kv => kv.Value).OrderBy(i => i);
-        Server.ExecuteCommand($"mp_items_prohibited \"{string.Join(",", locked)}\"");
-    }
+    /// Kept for the callers: the native buy block is now the CanAcquire hook (BuyBlock.cs).
+    internal void UpdateProhibited() { }
 
     private void AddMoney(CCSPlayerController p, int amount)
     {

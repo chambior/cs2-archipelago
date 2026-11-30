@@ -50,7 +50,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         Ap = new ApClient(this);
         RegisterRoundTracking();
         RegisterEconomy();
-        Server.NextFrame(UpdateProhibited);
+        HookBuys();
         if (Config.DebugApi.Enabled)
         {
             if (string.IsNullOrEmpty(Config.DebugApi.Token)) Log("DebugApi enabled without Token: not started");
@@ -63,6 +63,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
     public override void Unload(bool hotReload)
     {
         _debug?.Stop();
+        UnhookBuys();
         Ap.Disconnect();
         State.Save();
     }

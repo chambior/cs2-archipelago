@@ -28,6 +28,10 @@ internal sealed class ApClient(ApPlugin plugin)
             var uri = server.Contains("://") ? new Uri(server) : new Uri("ws://" + server);
             var session = ArchipelagoSessionFactory.CreateSession(uri);
             session.Items.ItemReceived += OnItemReceived;
+            session.Socket.ErrorReceived += (e, m) => plugin.Log($"socket error: {m}\n{e}");
+            session.Socket.SocketClosed += r => plugin.Log($"socket closed: {r}");
+            session.Socket.SocketOpened += () => plugin.Log("socket opened");
+            session.Socket.PacketReceived += p => plugin.Log($"packet {p.PacketType}");
             await session.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(15));
             var result = await session.LoginAsync(Game, slot, ItemsHandlingFlags.AllItems, null, null, null,
                 string.IsNullOrEmpty(password) ? null : password, true).WaitAsync(TimeSpan.FromSeconds(15));

@@ -16,8 +16,10 @@ public partial class ApPlugin
         State.Items.Add(name);
         State.ItemIndex = index + 1;
         State.Save();
-        var who = from == Ap.SlotName ? "" : $" ({from})";
-        Announce($"reçu {ChatColors.Green}{name}{ChatColors.Default}{who}");
+        // live items are announced from the room's message (ApClient.OnMessage), with the finder and
+        // the location; only the replay after a connection (items found while offline) is announced here
+        if (DateTime.UtcNow < Ap.CatchingUpUntil)
+            Announce($"reçu pendant ton absence : {ChatColors.Purple}{name}{ChatColors.Default}{(from == Ap.SlotName ? "" : $" (de {ChatColors.Yellow}{from}{ChatColors.Default})")}");
         UpdateProhibited();
         ApplyMoneyCap();
         ApplyDefaultPistol();

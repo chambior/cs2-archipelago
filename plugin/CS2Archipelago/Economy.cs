@@ -124,7 +124,7 @@ public partial class ApPlugin
                 if (name is "weapon_knife" or "weapon_knife_t" or "weapon_c4" || name.StartsWith("weapon_knife")) continue;
                 if (!Unlocked(name))
                 {
-                    if (takeBackPickups) w.Remove();     // picked up, not unlocked: taken back at round end
+                    if (takeBackPickups) TakeWeapon(p, w.DesignerName);     // picked up, not unlocked: taken back at round end
                     continue;
                 }
                 State.Arsenal.Add(name);
@@ -150,6 +150,9 @@ public partial class ApPlugin
             if (State.ArmorValue > 0) p.GiveNamedItem(State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar);
             // arrived on the map chosen in the menu: its scenario starts
             if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap) StartScenario();
+            // the pistol and free gear a little later: never take back in the frame things were given
+            AddTimer(0.5f, () => OnHumanSpawn(p));
+            return;
         }
         // the starting pistol replaces the team's default one (P2000 both sides, Glock / USP once unlocked)
         var secondaries = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }
@@ -157,7 +160,7 @@ public partial class ApPlugin
             || w is { IsValid: true } && w.DesignerName == Catalog.StartingPistol).ToList() ?? [];
         if (secondaries.Count == 0 || secondaries.All(w => !Unlocked(w!.DesignerName)))
         {
-            foreach (var w in secondaries) w!.Remove();
+            foreach (var w in secondaries) TakeWeapon(p, w!.DesignerName);
             p.GiveNamedItem(Unlocked(State.StartPistol) ? State.StartPistol : Catalog.StartingPistol);
         }
         // free equipment from the progressive items
@@ -196,8 +199,7 @@ public partial class ApPlugin
             }
             else
             {
-                foreach (var w in pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true } && Catalog.Normalize(w.DesignerName) == entity).ToList() ?? [])
-                    w!.Remove();
+                TakeWeapon(p, entity);
             }
             // no refund of our own: the game's sell-back (right click in the buy menu) refunds it
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué ({entity.Replace("weapon_", "").Replace("item_", "")}) : revends-le dans le menu d'achat");

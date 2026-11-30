@@ -27,11 +27,11 @@ internal sealed class ApClient(ApPlugin plugin)
             Disconnect();
             var uri = server.Contains("://") ? new Uri(server) : new Uri("ws://" + server);
             var session = ArchipelagoSessionFactory.CreateSession(uri);
+            _sessionIndex = 0;
             session.Items.ItemReceived += OnItemReceived;
             session.Socket.ErrorReceived += (e, m) => plugin.Log($"socket error: {m}\n{e}");
             session.Socket.SocketClosed += r => plugin.Log($"socket closed: {r}");
             session.Socket.SocketOpened += () => plugin.Log("socket opened");
-            session.Socket.PacketReceived += p => plugin.Log($"packet {p.PacketType}");
             await session.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(15));
             var result = await session.LoginAsync(Game, slot, ItemsHandlingFlags.AllItems, null, null, null,
                 string.IsNullOrEmpty(password) ? null : password, true).WaitAsync(TimeSpan.FromSeconds(15));
@@ -83,11 +83,15 @@ internal sealed class ApClient(ApPlugin plugin)
         plugin.Announce($"location : {locationName}");
     }
 
+    // the room sends every item again from the start on each connection (AllItems): the n-th item
+    // of the session is the n-th item of the slot, applied only if not applied before
+    private int _sessionIndex;
+
     private void OnItemReceived(ReceivedItemsHelper helper)
     {
         while (helper.Any())
         {
-            var index = helper.Index;            // index of the next item, before dequeue
+            var index = _sessionIndex++;
             var item = helper.DequeueItem();
             var name = item.ItemName ?? $"#{item.ItemId}";
             var from = item.Player?.Name ?? "?";

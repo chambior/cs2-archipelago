@@ -145,19 +145,23 @@ public partial class ApPlugin
 
     private readonly Random _rng = new();
 
-    /// A $6000 buy for every living bot: kevlar + helmet, a rifle for its side (sometimes the AWP),
+    /// A buy for every living bot ($6000 enemies, $3000 allies): kevlar + helmet, a rifle for its side
+    /// (sometimes the AWP; Galil / FAMAS when the budget is short),
     /// grenades, a kit for CTs; what is left stays as money.
     private void EquipBots()
     {
         Server.ExecuteCommand("bot_difficulty 3");
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }))
         {
             var ct = b.TeamNum == (byte)CsTeam.CounterTerrorist;
-            var budget = 6000;
+            // enemies $6000, allied bots $3000 (chambior)
+            var budget = me != null && b.TeamNum == me.TeamNum ? 3000 : 6000;
             void Give(string item, int price) { if (budget >= price) { b.GiveNamedItem(item); budget -= price; } }
             Give(Catalog.KevlarHelmet, Catalog.KevlarPrice + Catalog.HelmetPrice);
             var roll = _rng.Next(10);
-            if (roll == 0) Give("weapon_awp", 4750);
+            if (budget < 2700) Give(ct ? "weapon_famas" : "weapon_galilar", ct ? 2050 : 1800);
+            else if (roll == 0) Give("weapon_awp", 4750);
             else if (ct) Give(roll < 5 ? "weapon_m4a1_silencer" : "weapon_m4a1", roll < 5 ? 2900 : 3100);
             else Give("weapon_ak47", 2700);
             if (ct) Give(Catalog.Defuser, Catalog.KitPrice);

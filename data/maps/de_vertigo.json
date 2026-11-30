@@ -14,7 +14,7 @@
         0
       ],
       "recorded": "2026-11-30T21:00:41Z",
-      "site": "?"
+      "site": "A"
     },
     "jump1": {
       "kind": "point",
@@ -225,7 +225,7 @@
         0
       ],
       "recorded": "2026-11-30T21:01:10Z",
-      "site": "?"
+      "site": "A"
     },
     "spawn2": {
       "kind": "defense_bot",
@@ -240,7 +240,7 @@
         0
       ],
       "recorded": "2026-11-30T21:01:04Z",
-      "site": "?"
+      "site": "A"
     },
     "spawn4": {
       "kind": "defense_bot",
@@ -255,7 +255,7 @@
         0
       ],
       "recorded": "2026-11-30T21:01:20Z",
-      "site": "?"
+      "site": "A"
     },
     "spawndef1": {
       "kind": "defense_bot",
@@ -270,9 +270,9 @@
         0
       ],
       "recorded": "2026-11-30T21:00:56Z",
-      "site": "?"
+      "site": "A"
     },
-    "def_bomb": {
+    "defA_bomb": {
       "kind": "defense_bomb",
       "pos": [
         -299.68,
@@ -285,7 +285,7 @@
         0
       ],
       "recorded": "2026-11-30T21:00:41Z",
-      "site": "?",
+      "site": "A",
       "note": "sous le départ du joueur"
     }
   },
@@ -320,12 +320,11 @@
   "scenarios": {
     "defense": {
       "sites": [
-        "?"
+        "A"
       ],
       "bot_spawn_every_s": 3,
       "bots": 10,
-      "bomb_timer_s": 50,
-      "todo": "site A ou B à préciser"
+      "bomb_timer_s": 50
     }
   }
 }

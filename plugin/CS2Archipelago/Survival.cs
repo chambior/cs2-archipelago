@@ -73,12 +73,14 @@ public partial class ApPlugin
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;
-        if (!resume) _svWins = 0;
+        if (!resume) { _svWins = 0; _svKills = 0; }
         LoadSurvivalSpawns();
         if (me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) me.ChangeTeam(CsTeam.Terrorist);
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_teammates_are_enemies 1", "mp_randomspawn 1",
             "mp_respawn_on_death_t 1", "mp_respawn_on_death_ct 1", "mp_respawn_immunitytime 2",
+            // nothing dropped by the dead (chambior: hundreds of weapons on the ground)
+            "mp_death_drop_gun 0", "mp_death_drop_grenade 0", "mp_death_drop_defuser 0", "mp_death_drop_taser 0", "mp_death_drop_healthshot 0",
             "mp_freezetime 5", "mp_buy_anywhere 1", "mp_buytime 9999", "mp_roundtime 60", "mp_roundtime_defuse 60",
             "mp_give_player_c4 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_warmuptime 0",
             "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 0", "mp_round_restart_delay 3",
@@ -98,7 +100,15 @@ public partial class ApPlugin
     /// The deathmatch settings are taken back by every other scenario start (they set what they need);
     /// these are the ones only Survival sets.
     private void LeaveSurvivalSettings() =>
-        Server.ExecuteCommand("mp_teammates_are_enemies 0; mp_randomspawn 0; mp_respawn_on_death_t 0; mp_respawn_on_death_ct 0");
+        Server.ExecuteCommand("mp_teammates_are_enemies 0; mp_randomspawn 0; mp_respawn_on_death_t 0; mp_respawn_on_death_ct 0; " +
+                              "mp_death_drop_gun 1; mp_death_drop_grenade 2; mp_death_drop_defuser 1; mp_death_drop_taser 1; mp_death_drop_healthshot 1");
+
+    /// The kill count on screen at each kill and death (chambior).
+    private void ShowSurvivalCount()
+    {
+        foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
+            p.PrintToCenter($"{_svKills} / {SurvivalKills} kills");
+    }
 
     private void RegisterSurvival()
     {
@@ -106,8 +116,7 @@ public partial class ApPlugin
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
             if (!SurvivalLive) return HookResult.Continue;
-            _svOver = false;
-            _svKills = 0;
+            _svOver = false;      // the kill count goes on across rounds (a death starts a new round)
             return HookResult.Continue;
         });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
@@ -133,12 +142,17 @@ public partial class ApPlugin
             {
                 // a death costs 5 kills, it does not start over (chambior: 25 without dying is too hard);
                 // the player respawns like the bots
+                // and a fresh round (chambior), the count kept
                 _svKills = Math.Max(0, _svKills - SurvivalDeathCost);
-                Announce($"mort : -{SurvivalDeathCost} kills ({_svKills}/{SurvivalKills})");
+                _svOver = true;
+                Announce($"mort : -{SurvivalDeathCost} kills ({_svKills}/{SurvivalKills}), nouveau round");
+                ShowSurvivalCount();
+                Utilities.GetGameRules()?.TerminateRound(2f, RoundEndReason.CTsWin);
                 return HookResult.Continue;
             }
             if (e.Attacker is not { IsValid: true, IsBot: false } || e.Userid is not { IsValid: true }) return HookResult.Continue;
             _svKills++;
+            ShowSurvivalCount();
             if (_svKills % 5 == 0 && _svKills < SurvivalKills) Announce($"{_svKills}/{SurvivalKills} kills");
             if (_svKills < SurvivalKills) return HookResult.Continue;
             _svOver = true;

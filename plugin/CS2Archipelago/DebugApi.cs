@@ -77,11 +77,11 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     ["checked"] = new JsonArray(s.Checked.Select(i => (JsonNode)i).ToArray()),
                 };
             case "give":
-                s.Items.Add(Arg("item")); s.Save();
+                s.Items.Add(Arg("item")); s.Save(); plugin.UpdateProhibited();
                 plugin.Announce($"[debug] reçu {Arg("item")}");
                 return new JsonObject { ["count"] = s.Count(Arg("item")) };
             case "take":
-                s.Items.Remove(Arg("item")); s.Save();
+                s.Items.Remove(Arg("item")); s.Save(); plugin.UpdateProhibited();
                 return new JsonObject { ["count"] = s.Count(Arg("item")) };
             case "check":
                 plugin.Ap.Check(Arg("location"));

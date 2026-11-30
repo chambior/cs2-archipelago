@@ -50,6 +50,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         Ap = new ApClient(this);
         RegisterRoundTracking();
         RegisterEconomy();
+        Server.NextFrame(UpdateProhibited);
         if (Config.DebugApi.Enabled)
         {
             if (string.IsNullOrEmpty(Config.DebugApi.Token)) Log("DebugApi enabled without Token: not started");

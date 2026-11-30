@@ -18,6 +18,8 @@ public partial class ApPlugin
         State.Save();
         var who = from == Ap.SlotName ? "" : $" ({from})";
         Announce($"reçu {ChatColors.Green}{name}{ChatColors.Default}{who}");
+        UpdateProhibited();
+        ApplyMoneyCap();
     }
 
     private void RegisterRoundTracking()

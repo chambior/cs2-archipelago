@@ -41,7 +41,7 @@ public partial class ApPlugin
         RegisterListener<Listeners.OnMapStart>(_ => _restorePending = true);
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
-        RegisterEventHandler<EventRoundStart>((_, _) => { ApplyMoneyCap(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { ApplyMoneyCap(); UpdateProhibited(); return HookResult.Continue; });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
         {
             if (e.Userid is { IsValid: true, IsBot: false } p)
@@ -86,6 +86,15 @@ public partial class ApPlugin
     }
 
     internal void ApplyMoneyCap() => Server.ExecuteCommand($"mp_maxmoney {MaxMoney}");
+
+    /// Everything locked goes into mp_items_prohibited: the native buy menu refuses it, nothing is
+    /// bought, so nothing can be sold back (refunding a blocked purchase ourselves let the game's own
+    /// sell-back refund it a second time). No game signature: survives CS2 updates.
+    internal void UpdateProhibited()
+    {
+        var locked = Catalog.DefIndex.Where(kv => !Unlocked(kv.Key)).Select(kv => kv.Value).OrderBy(i => i);
+        Server.ExecuteCommand($"mp_items_prohibited \"{string.Join(",", locked)}\"");
+    }
 
     private void AddMoney(CCSPlayerController p, int amount)
     {
@@ -173,8 +182,8 @@ public partial class ApPlugin
         {
             // kevlar unlocked, helmet not yet: keep the kevlar, take the helmet back
             if (pawn.ItemServices is { } isv1) new CCSPlayer_ItemServices(isv1.Handle).HasHelmet = false;
-            AddMoney(p, Catalog.HelmetPrice);
-            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} casque pas encore débloqué : remboursé");
+            AddMoney(p, Catalog.HelmetPrice);    // the game sells back the whole suit: only the helmet part here
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} casque pas encore débloqué : casque remboursé");
             return;
         }
         if (!Unlocked(entity))
@@ -190,8 +199,8 @@ public partial class ApPlugin
                 foreach (var w in pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true } && Catalog.Normalize(w.DesignerName) == entity).ToList() ?? [])
                     w!.Remove();
             }
-            AddMoney(p, paid);
-            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué ({entity.Replace("weapon_", "").Replace("item_", "")}) : remboursé");
+            // no refund of our own: the game's sell-back (right click in the buy menu) refunds it
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas encore débloqué ({entity.Replace("weapon_", "").Replace("item_", "")}) : revends-le dans le menu d'achat");
             return;
         }
         if (Catalog.ByEntity.TryGetValue(entity, out var bought) && Price(bought) < paid) AddMoney(p, paid - Price(bought));

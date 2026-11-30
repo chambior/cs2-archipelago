@@ -89,8 +89,27 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
             case "money":
                 s.Money = int.Parse(Arg("amount")); s.Save();
                 return new JsonObject { ["money"] = s.Money };
+            case "wstest":
+            {
+                // raw websocket from the game process, to tell the network from the client library
+                var url = Arg("url");
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    using var ws = new System.Net.WebSockets.ClientWebSocket();
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    ws.ConnectAsync(new Uri(url), cts.Token).GetAwaiter().GetResult();
+                    return new JsonObject { ["state"] = ws.State.ToString(), ["ms"] = sw.ElapsedMilliseconds };
+                }
+                catch (Exception e)
+                {
+                    var chain = new List<string>();
+                    for (var x = e; x != null; x = x.InnerException) chain.Add($"{x.GetType().Name}: {x.Message}");
+                    return new JsonObject { ["error"] = string.Join(" <- ", chain), ["ms"] = sw.ElapsedMilliseconds };
+                }
+            }
             default:
-                throw new Exception("unknown command (state, give, take, check, money)");
+                throw new Exception("unknown command (state, give, take, check, money, wstest)");
         }
     }
 }

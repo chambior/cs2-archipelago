@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Callable
 from BaseClasses import CollectionState
 
 from . import locations as L
-from .data import (ALLIED_BOT, BO_SCENARIOS, CLASSIC, CLASSIC_PRIMARIES, DEFENSE_PRIMARIES, GRENADES,
+from .data import (ALLIED_BOT, LADDER_MAPS, BO_SCENARIOS, CLASSIC, CLASSIC_PRIMARIES, DEFENSE_PRIMARIES, GRENADES,
                    HEADSHOT_WEAPONS, KILLS_IN_A_ROUND, MISC_ACHIEVEMENTS, MULTIKILL_WEAPONS, PIERCING,
                    PROGRESSIVE_ARMOR, PROGRESSIVE_KIT, RETAKE_PRIMARIES, ROUNDS_WITHOUT_DYING, SCOPED,
                    STARTING_PISTOL, WEAPONS, ZEUS)
@@ -70,8 +70,12 @@ def set_rules(world: CS2World) -> None:
     t_plant = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Boss"))
     variety_weapons = [w.name for w in WEAPONS] + ["HE Grenade", "Molotov/Incendiary", ZEUS]
 
+    ladder_maps = [m for m in maps if m in LADDER_MAPS]
+    ladder = lambda s: any(has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS) for m in ladder_maps)
+
     misc_req: dict[str, Rule] = {
         "play": play,
+        "ladder": ladder,
         "win": win,
         "smoke": lambda s: play(s) and s.has("Smoke Grenade", p),
         "flash": lambda s: play(s) and s.has("Flashbang", p),
@@ -111,7 +115,8 @@ def set_rules(world: CS2World) -> None:
         loc(L.rounds_alive(n)).access_rule = lambda s: play(s) and kevlar(s) and s.has_any(DEFENSE_PRIMARIES, p)
     # F. misc
     for name, req, _ in MISC_ACHIEVEMENTS:
-        loc(name).access_rule = misc_req[req]
+        if name in world.created_locations:
+            loc(name).access_rule = misc_req[req]
 
     world.multiworld.completion_condition[p] = lambda s: all(can_win_classic(s, m) for m in maps)
 

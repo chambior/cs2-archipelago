@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from BaseClasses import Location, Region
 
-from .data import (ARMS_RACE, BO_SCENARIOS, CLASSIC, GAME, KILLS_IN_A_ROUND, MAP_NAMES, MISC_ACHIEVEMENTS,
+from .data import (LADDER_MAPS, ARMS_RACE, BO_SCENARIOS, CLASSIC, GAME, KILLS_IN_A_ROUND, MAP_NAMES, MISC_ACHIEVEMENTS,
                    MULTIKILL_WEAPONS, ROUNDS_WITHOUT_DYING)
 
 if TYPE_CHECKING:
@@ -81,7 +81,10 @@ def create_regions(world: CS2World) -> None:
         add(menu, kills_in_round(n))
     for n in ROUNDS_WITHOUT_DYING:
         add(menu, rounds_alive(n))
-    for name, _, _ in MISC_ACHIEVEMENTS:
+    for name, req, _ in MISC_ACHIEVEMENTS:
+        # the ladder kill only exists with a map where it is realistic
+        if req == "ladder" and not any(m in LADDER_MAPS for m in world.maps):
+            continue
         add(menu, name)
 
     rounds = rounds_to_win(world.options.best_of.value) if world.options.round_locations else 0

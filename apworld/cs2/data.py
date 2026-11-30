@@ -136,6 +136,9 @@ MULTIKILL_WEAPONS: list[tuple[str, str]] = (
     + [(ZEUS, "zeus"), ("Knife", "single"), ("HE Grenade", "single"), ("Molotov/Incendiary", "single")]
 )
 
+# maps where a ladder kill is realistic (chambior 2026-11-30): the logic only counts these
+LADDER_MAPS = ["Nuke", "Train"]
+
 KILLS_IN_A_ROUND = [1, 2, 3, 4, 5]          # B, in Classic
 ROUNDS_WITHOUT_DYING = [5, 10]               # C
 
@@ -146,7 +149,7 @@ MISC_ACHIEVEMENTS: list[tuple[str, str, str]] = [
     ("No-Scope Double Kill", "scoped", "two no-scope kills in one round"),
     ("Wallbang", "play", "a kill through a wall"),
     ("Airborne Kill", "play", "a kill while in the air"),
-    ("Ladder Kill", "play", "a kill while on a ladder"),
+    ("Ladder Kill", "ladder", "a kill while on a ladder"),
     ("Last-Second Defuse", "ct_defuse", "defuse with less than one second left"),
     ("Win Without Buying", "win", "win a round without buying anything during it"),
     ("Reach the Money Cap", "play", "reach the money cap"),

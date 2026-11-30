@@ -108,7 +108,7 @@ public partial class ApPlugin
         // their buy at the start of the freeze time with the game's money): the plugin buys for them.
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
-            if (ScenarioLive && State.CurrentScenario is "Classic") AddTimer(1f, EquipBots);
+            if (ScenarioLive && State.CurrentScenario is "Classic") { AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
@@ -172,6 +172,19 @@ public partial class ApPlugin
             }
             b.ExecuteClientCommandFromServer("slot1");
         }
+    }
+
+    /// With allied bots the bomb is always the player's (chambior): taken from the bot that got it.
+    private void BombToPlayer()
+    {
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false, PawnIsAlive: true });
+        if (me == null || me.TeamNum != (byte)CsTeam.Terrorist) return;
+        if (me.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == "weapon_c4") == true) return;
+        var carrier = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }
+            && p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == "weapon_c4") == true);
+        if (carrier == null) return;
+        TakeWeapon(carrier, "weapon_c4");
+        AddTimer(0.5f, () => { if (me is { IsValid: true, PawnIsAlive: true }) me.GiveNamedItem("weapon_c4"); });
     }
 
     /// Goal (brief 4.2): Classic won on every map of the seed.

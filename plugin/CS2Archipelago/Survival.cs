@@ -79,8 +79,9 @@ public partial class ApPlugin
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "mp_ignore_round_win_conditions 1", "mp_teammates_are_enemies 1", "mp_randomspawn 1",
             "mp_respawn_on_death_t 1", "mp_respawn_on_death_ct 1", "mp_respawn_immunitytime 2",
-            // nothing dropped by the dead (chambior: hundreds of weapons on the ground)
-            "mp_death_drop_gun 0", "mp_death_drop_grenade 0", "mp_death_drop_defuser 0", "mp_death_drop_taser 0", "mp_death_drop_healthshot 0",
+            // the dead drop their gun (ammo for the player, chambior), nothing else; the guns on the
+            // ground go away after a while (CleanGround: there were hundreds)
+            "mp_death_drop_gun 1", "mp_death_drop_grenade 0", "mp_death_drop_defuser 0", "mp_death_drop_taser 0", "mp_death_drop_healthshot 0",
             "mp_freezetime 5", "mp_buy_anywhere 1", "mp_buytime 9999", "mp_roundtime 60", "mp_roundtime_defuse 60",
             "mp_give_player_c4 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_warmuptime 0",
             "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 0", "mp_round_restart_delay 3",
@@ -103,6 +104,27 @@ public partial class ApPlugin
         Server.ExecuteCommand("mp_teammates_are_enemies 0; mp_randomspawn 0; mp_respawn_on_death_t 0; mp_respawn_on_death_ct 0; " +
                               "mp_death_drop_gun 1; mp_death_drop_grenade 2; mp_death_drop_defuser 1; mp_death_drop_taser 1; mp_death_drop_healthshot 1");
 
+    private readonly Dictionary<uint, float> _groundSeen = new();
+    private const float GroundLife = 20f;
+
+    /// Weapons lying on the ground (no owner) for more than 20 s are removed (not held: safe to kill).
+    private void CleanGround()
+    {
+        if (!SurvivalLive) { _groundSeen.Clear(); return; }
+        var now = Server.CurrentTime;
+        var seen = new HashSet<uint>();
+        foreach (var ent in Utilities.GetAllEntities())
+        {
+            if (ent is not { IsValid: true } || !ent.DesignerName.StartsWith("weapon_")) continue;
+            var w = new CBasePlayerWeapon(ent.Handle);
+            if (w.OwnerEntity.IsValid) continue;
+            seen.Add(ent.Index);
+            if (!_groundSeen.TryGetValue(ent.Index, out var first)) _groundSeen[ent.Index] = now;
+            else if (now - first > GroundLife) { w.AcceptInput("Kill"); _groundSeen.Remove(ent.Index); }
+        }
+        foreach (var k in _groundSeen.Keys.Where(k => !seen.Contains(k)).ToList()) _groundSeen.Remove(k);
+    }
+
     /// The kill count on screen at each kill and death (chambior).
     private void ShowSurvivalCount()
     {
@@ -112,7 +134,8 @@ public partial class ApPlugin
 
     private void RegisterSurvival()
     {
-        RegisterListener<Listeners.OnMapStart>(_ => _svSpawns = new());
+        RegisterListener<Listeners.OnMapStart>(_ => { _svSpawns = new(); _groundSeen.Clear(); });
+        AddTimer(5f, CleanGround, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
             if (!SurvivalLive) return HookResult.Continue;

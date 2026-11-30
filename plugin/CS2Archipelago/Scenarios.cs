@@ -40,6 +40,31 @@ public partial class ApPlugin
         }
     }
 
+    /// Before each round (prestart, nobody spawned yet): `enemies` bots facing the player, `allies` with
+    /// him, whatever side he is on (halftime). The bot quota manager rebalances the teams when the
+    /// player reconnects (seen: 4 against 4 instead of 5 against 3).
+    private void BalanceBots(int enemies, int allies)
+    {
+        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        if (me == null || me.TeamNum is not ((byte)CsTeam.Terrorist or (byte)CsTeam.CounterTerrorist)) return;
+        var mine = (CsTeam)me.TeamNum;
+        var other = mine == CsTeam.Terrorist ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+        var bots = Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true }).ToList();
+        var foes = bots.Where(b => b.TeamNum == (byte)other).ToList();
+        var friends = bots.Where(b => b.TeamNum == (byte)mine).ToList();
+        var moved = 0;
+        while (foes.Count < enemies && friends.Count > allies) { var b = friends[^1]; friends.RemoveAt(friends.Count - 1); b.SwitchTeam(other); foes.Add(b); moved++; }
+        while (friends.Count < allies && foes.Count > enemies) { var b = foes[^1]; foes.RemoveAt(foes.Count - 1); b.SwitchTeam(mine); friends.Add(b); moved++; }
+        foreach (var b in foes.Skip(enemies).Concat(friends.Skip(allies))) { Server.ExecuteCommand($"bot_kick \"{b.PlayerName}\""); moved++; }
+        var add = Math.Max(0, enemies - foes.Count);
+        var addOwn = Math.Max(0, allies - friends.Count);
+        var cmds = new List<string> { "bot_quota_mode normal", $"bot_quota {enemies + allies}" };
+        for (var i = 0; i < add; i++) cmds.Add(other == CsTeam.Terrorist ? "bot_add_t" : "bot_add_ct");
+        for (var i = 0; i < addOwn; i++) cmds.Add(mine == CsTeam.Terrorist ? "bot_add_t" : "bot_add_ct");
+        Server.ExecuteCommand(string.Join("; ", cmds));
+        if (moved + add + addOwn > 0) Log($"bots rebalanced: {enemies} enemies, {allies} allies ({moved} moved/kicked, {add + addOwn} added)");
+    }
+
     internal void StartScenario()
     {
         switch (State.CurrentScenario)
@@ -109,7 +134,7 @@ public partial class ApPlugin
         // no money of their own: they would buy on top of the gear the plugin gives them
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
-            if (ScenarioLive && State.CurrentScenario is "Classic") ZeroBotMoney();
+            if (ScenarioLive && State.CurrentScenario is "Classic") { BalanceBots(5, AlliedBots); ZeroBotMoney(); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>

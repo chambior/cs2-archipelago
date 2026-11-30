@@ -383,17 +383,18 @@
     "spawnbot2": {
       "kind": "defense_bot",
       "pos": [
-        -1783.17,
-        926.6,
-        176.74
+        -2209.86,
+        1132.13,
+        360.03
       ],
       "ang": [
-        -3.45,
-        158.72,
+        0.21,
+        13.98,
         0
       ],
-      "recorded": "2026-11-30T20:08:56Z",
-      "site": "A"
+      "recorded": "2026-11-30T23:33:36Z",
+      "site": "A",
+      "note": "moved by chambior 2026-11-30: bots got stuck at the old spot"
     },
     "spawnbot3": {
       "kind": "defense_bot",

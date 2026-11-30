@@ -8,8 +8,8 @@ namespace CS2Archipelago;
 
 /// Blocking a purchase before the game charges for it: CCSPlayer_ItemServices::CanAcquire, whose
 /// signature ships with CounterStrikeSharp's gamedata (repaired by CounterStrikeSharp after a CS2
-/// update, not by us). Only humans: bots buy anything. Picking up a locked weapon is refused too
-/// (chambior): taking it back afterwards either failed or crashed the client.
+/// update, not by us). Only humans and only buys: bots buy anything, picking up is allowed (brief:
+/// taken back in the next freeze time, Economy.TakeBackLocked).
 /// If the hook cannot be set, the after-purchase fallback (Economy.OnNativePurchase) still applies.
 /// mp_items_prohibited was tried first: it blocks nothing on this server (CS2 1.42).
 public partial class ApPlugin
@@ -40,7 +40,7 @@ public partial class ApPlugin
         try
         {
             var method = (AcquireMethod)hook.GetParam<int>(2);
-            if (method is not (AcquireMethod.Buy or AcquireMethod.PickUp)) return HookResult.Continue;
+            if (method is not AcquireMethod.Buy) return HookResult.Continue;     // picking up is allowed (brief), taken back at the next round
             var itemPtr = hook.GetParam<nint>(1);
             if (itemPtr == 0) return HookResult.Continue;
             var defIndex = new CEconItemView(itemPtr).ItemDefinitionIndex;

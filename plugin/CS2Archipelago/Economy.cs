@@ -113,8 +113,11 @@ public partial class ApPlugin
     /// side gets none from the game and the plugin gives it at spawn (OnHumanSpawn, no take-back).
     internal void ApplyDefaultPistol()
     {
+        // the game resolves a default pistol through the player's own loadout (weapon_hkp2000 gave
+        // chambior his USP-S as CT), so only a chosen Glock / USP-S is left to the game; the P2000 is
+        // given by the plugin at spawn (OnHumanSpawn)
         var t = StartPistol == "weapon_glock" ? "weapon_glock" : "\"\"";
-        var ct = StartPistol == "weapon_glock" ? "\"\"" : StartPistol;
+        var ct = StartPistol == "weapon_usp_silencer" ? "weapon_usp_silencer" : "\"\"";
         Server.ExecuteCommand($"mp_t_default_secondary {t}; mp_ct_default_secondary {ct}");
     }
 
@@ -132,21 +135,55 @@ public partial class ApPlugin
         State.Money = m.Account;
     }
 
+    /// The CS2 entity of a weapon from its definition index: the USP-S and the P2000 share a loadout
+    /// slot, so does the M4A1-S with the M4A4, and the designer name does not always tell them apart.
+    internal static string EntityOf(CBasePlayerWeapon w) =>
+        Catalog.ByDefIndex.TryGetValue(w.AttributeManager.Item.ItemDefinitionIndex, out var e) ? e : Catalog.Normalize(w.DesignerName);
+
+    /// Weapons picked up but not unlocked, taken back in the freeze time. Taking one weapon out does
+    /// not work in CS2 (a dropped weapon is picked up again, grenades do not drop, RemovePlayerItem
+    /// crashed the client), so: the bomb is dropped at the player's feet (picked up again by walking
+    /// on it), everything is removed (RemoveWeapons, native), and what is unlocked is given back.
     private void TakeBackLocked()
     {
         foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false, PawnIsAlive: true }))
         {
-            var held = p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true })
-                .Select(w => w!.DesignerName).ToList() ?? [];
-            var delay = 0f;
-            foreach (var w in held)
+            if (p.PlayerPawn.Value is not { } pawn) continue;
+            var weapons = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }).Select(w => w!).ToList() ?? [];
+            bool Free(string e) => e.StartsWith("weapon_knife") || e == "weapon_c4";
+            var locked = weapons.Select(EntityOf).Where(e => !Free(e) && !Unlocked(e)).ToList();
+            if (locked.Count == 0) continue;
+            var keep = weapons.Select(EntityOf).Where(e => !Free(e) && Unlocked(e)).ToList();
+            if (!keep.Any(e => e == Catalog.StartingPistol || Catalog.ByEntity.TryGetValue(e, out var c) && c.Slot == "secondary"))
+                keep.Add(StartPistol);         // a locked pistol (a USP-S from the loadout) is replaced
+            var bomb = weapons.FirstOrDefault(w => w.DesignerName == "weapon_c4");
+            var kit = pawn.ItemServices is { } isv && new CCSPlayer_ItemServices(isv.Handle).HasDefuser;
+            p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} ramassé mais pas débloqué, repris : {string.Join(", ", locked.Select(e => e.Replace("weapon_", "")))}");
+            var wait = 0f;
+            if (bomb != null)
             {
-                if (w.StartsWith("weapon_knife") || w == "weapon_c4" || Unlocked(w)) continue;
-                var name = w;
-                AddTimer(delay, () => TakeWeapon(p, name));      // one at a time: each needs a switch
-                delay += 0.4f;
-                p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} {name.Replace("weapon_", "")} ramassée mais pas débloquée : reprise");
+                p.ExecuteClientCommandFromServer("use weapon_c4");
+                AddTimer(0.3f, () =>
+                {
+                    if (p is { IsValid: true, PawnIsAlive: true } && p.PlayerPawn.Value?.WeaponServices?.ActiveWeapon.Value?.DesignerName == "weapon_c4")
+                        p.DropActiveWeapon();
+                });
+                wait = 0.5f;
             }
+            AddTimer(wait, () =>
+            {
+                if (p is not { IsValid: true, PawnIsAlive: true }) return;
+                if (p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == "weapon_c4") == true)
+                { Log("take-back: the bomb could not be dropped, left as is"); return; }
+                p.RemoveWeapons();
+                AddTimer(0.2f, () =>
+                {
+                    if (p is not { IsValid: true, PawnIsAlive: true }) return;
+                    p.GiveNamedItem("weapon_knife");
+                    foreach (var e in keep) p.GiveNamedItem(e);
+                    if (kit) p.GiveNamedItem(Catalog.Defuser);
+                });
+            });
         }
     }
 

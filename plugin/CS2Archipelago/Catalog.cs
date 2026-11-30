@@ -86,6 +86,10 @@ internal static class Catalog
         ["weapon_cz75a"] = 63, ["weapon_revolver"] = 64,
     };
 
+    public static readonly Dictionary<int, string> ByDefIndex =
+        DefIndex.Where(kv => kv.Key != "weapon_incgrenade").ToDictionary(kv => kv.Value, kv => kv.Key)
+            .Concat(new Dictionary<int, string> { [32] = "weapon_hkp2000", [48] = "weapon_molotov" }).ToDictionary();
+
     public const string StartingPistol = "weapon_hkp2000";       // P2000 for both sides, always owned
     public const string Kevlar = "item_kevlar", KevlarHelmet = "item_assaultsuit", Defuser = "item_defuser";
     public const int KevlarPrice = 650, HelmetPrice = 350, KitPrice = 400;

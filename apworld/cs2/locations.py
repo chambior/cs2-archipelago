@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from BaseClasses import Location, Region
 
+from .map_achievements import MAP_ACHIEVEMENTS
 from .data import (LADDER_MAPS, ARMS_RACE, BO_SCENARIOS, CLASSIC, GAME, KILLS_IN_A_ROUND, MAP_NAMES, MISC_ACHIEVEMENTS,
                    MULTIKILL_WEAPONS, ROUNDS_WITHOUT_DYING)
 
@@ -41,6 +42,10 @@ def _all_locations() -> dict[str, int]:
         ids[arms_race_knife(m)] = base + 40
         ids[arms_race_win(m)] = base + 41
         ids[classic_win(m)] = base + 50
+        # D and E: jumps, positions and pro clips recorded in game (slots 60..99, stable)
+        for a in MAP_ACHIEVEMENTS:
+            if a["map"] == m:
+                ids[a["name"]] = base + 60 + a["slot"]
     g = LOCATION_BASE + 2000
     for i, (w, _) in enumerate(MULTIKILL_WEAPONS):
         ids[multikill(w)] = g + i
@@ -56,6 +61,8 @@ def _all_locations() -> dict[str, int]:
 LOCATION_NAME_TO_ID = _all_locations()
 
 LOCATION_GROUPS = {m: {n for n in LOCATION_NAME_TO_ID if n.startswith(f"{m} - ")} for m in MAP_NAMES}
+LOCATION_GROUPS["Jumps"] = {a["name"] for a in MAP_ACHIEVEMENTS if a["type"] == "jump"}
+LOCATION_GROUPS["Pro Clips"] = {a["name"] for a in MAP_ACHIEVEMENTS if a["type"] == "clip"}
 LOCATION_GROUPS["Multi-kills"] = {multikill(w) for w, _ in MULTIKILL_WEAPONS}
 LOCATION_GROUPS["Achievements"] = ({kills_in_round(n) for n in KILLS_IN_A_ROUND}
                                    | {rounds_alive(n) for n in ROUNDS_WITHOUT_DYING}
@@ -99,3 +106,6 @@ def create_regions(world: CS2World) -> None:
         add(region, arms_race_knife(m))
         add(region, arms_race_win(m))
         add(region, classic_win(m))
+        for a in MAP_ACHIEVEMENTS:
+            if a["map"] == m:
+                add(region, a["name"])

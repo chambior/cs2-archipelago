@@ -33,11 +33,20 @@ Gameplay only: the plugin never touches Valve inventory items (skins, knives, gl
 
 - **Healthshot**: unlocks buying a healthshot for $1000 (the filler *Free Healthshot* gives one for free).
 
+## Jumps, positions and pro clips (achievements D and E)
+
+Recorded in game on each map (`data/maps/<map>.json`, zones), then turned into locations by
+`tools/gen_map_achievements.py` → `apworld/cs2/map_achievements.py` (stable IDs: re-run it after
+recording new zones). 30 in total: Mirage 8, Cache 4, Nuke / Overpass / Train 3, Ancient / Cobblestone /
+Dust II / Inferno 2, Vertigo 1, Anubis 0. Logic: the map; a timed or sided jump needs Classic on
+that map; a clip needs its weapon (a scoped sniper for no-scopes) and a round with enemies there.
+
 ## Pool size (as generated, without jumps and pro clips)
 
 | | 3 maps | 7 maps | 11 maps |
 |---|---|---|---|
 | Locations | 88 | 120 | 152 |
+| + jumps and pro clips (depends on the maps drawn) | +3 to +15 (≈ 8) | +12 to +25 (≈ 19) | +30 |
 | Items (non-filler, non-trap) | 71 | 79 | 87 |
 | Traps (default 10) | 10 | 10 | 10 |
 | Fillers | 7 | 31 | 55 |

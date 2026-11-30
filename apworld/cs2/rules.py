@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Callable
 from BaseClasses import CollectionState
 
 from . import locations as L
+from .map_achievements import MAP_ACHIEVEMENTS
 from .data import (ALLIED_BOT, LADDER_MAPS, BO_SCENARIOS, CLASSIC, CLASSIC_PRIMARIES, DEFENSE_PRIMARIES, GRENADES,
                    HEADSHOT_WEAPONS, KILLS_IN_A_ROUND, MISC_ACHIEVEMENTS, MULTIKILL_WEAPONS, PIERCING,
                    PROGRESSIVE_ARMOR, PROGRESSIVE_KIT, RETAKE_PRIMARIES, ROUNDS_WITHOUT_DYING, SCOPED,
@@ -100,6 +101,24 @@ def set_rules(world: CS2World) -> None:
                     loc(name).access_rule = rule
         # Arms Race: nothing but the map (entrance)
         loc(L.classic_win(m)).access_rule = lambda s, m=m: can_win_classic(s, m)
+
+    # D and E: jumps, positions and pro clips (the map item is the region's entrance)
+    def access_rule(m: str, kind: str) -> Rule:
+        if kind == "classic":
+            return lambda s: has_classic(s, m)
+        if kind == "play":
+            return lambda s: has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS)
+        if kind == "ct_defuse":
+            return lambda s: has_classic(s, m) or has_scenario(s, m, "Retake") or has_scenario(s, m, "Boss")
+        return lambda s: True
+
+    for a in MAP_ACHIEVEMENTS:
+        if a["name"] not in world.created_locations:
+            continue
+        acc = access_rule(a["map"], a["access"])
+        any_of, all_of = a["any_of"], a["all_of"]
+        loc(a["name"]).access_rule = (lambda s, acc=acc, any_of=any_of, all_of=all_of:
+                                      acc(s) and (not any_of or s.has_any(any_of, p)) and s.has_all(all_of, p))
 
     # A. multi-kills: the weapon + a map with its Classic item (trying, not winning)
     for w, _ in MULTIKILL_WEAPONS:

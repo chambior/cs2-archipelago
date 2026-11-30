@@ -129,6 +129,15 @@ public partial class ApPlugin
         State.Save();
     }
 
+    /// The game refunds a purchase it remembers (right click in the buy menu): forget its value.
+    private void ZeroSellback(CCSPlayerPawn pawn, string entity)
+    {
+        if (!Catalog.DefIndex.TryGetValue(entity, out var def) || pawn.BuyServices is not { } buy) return;
+        foreach (var entry in buy.SellbackPurchaseEntries)
+            if (entry.DefIdx == def) entry.Cost = 0;
+        Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_pBuyServices");
+    }
+
     private void OnHumanSpawn(CCSPlayerController p)
     {
         if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pawn) return;
@@ -179,7 +188,10 @@ public partial class ApPlugin
         {
             // kevlar unlocked, helmet not yet: keep the kevlar, take the helmet back
             if (pawn.ItemServices is { } isv1) new CCSPlayer_ItemServices(isv1.Handle).HasHelmet = false;
-            AddMoney(p, Catalog.HelmetPrice);    // the game sells back the whole suit: only the helmet part here
+            // what is kept is the kevlar: its sell-back is worth the kevlar only
+            if (Catalog.DefIndex.TryGetValue(Catalog.KevlarHelmet, out var suit) && pawn.BuyServices is { } bs)
+                foreach (var entry in bs.SellbackPurchaseEntries) if (entry.DefIdx == suit) entry.Cost = Catalog.KevlarPrice;
+            AddMoney(p, Catalog.HelmetPrice);
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} casque pas encore débloqué : casque remboursé");
             return;
         }
@@ -187,9 +199,15 @@ public partial class ApPlugin
         {
             if (entity == Catalog.Kevlar || entity == Catalog.KevlarHelmet)
             {
+                // armor does not go through CanAcquire: taken back here, its sell-back value set to 0
+                // in the game's purchase history, and refunded once by us
                 pawn.ArmorValue = 0;
                 Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_ArmorValue");
                 if (pawn.ItemServices is { } isv) new CCSPlayer_ItemServices(isv.Handle).HasHelmet = false;
+                ZeroSellback(pawn, entity);
+                AddMoney(p, paid);
+                p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} armure pas encore débloquée : remboursée");
+                return;
             }
             else
             {

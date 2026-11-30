@@ -19,7 +19,9 @@ public partial class ApPlugin
     private List<(float[] Pos, float[] Ang)> _pfPoints = new();
     private (float[] Pos, float[] Ang)? _pfStart;
     private readonly Dictionary<int, int> _pfAssigned = new();      // bot slot -> point index
-    private readonly HashSet<int> _pfForced = new();                // bots already moved to CT this round
+    // per point, this round: free, held by a living bot, or its bot is dead (never refilled)
+    private enum PfPoint { Free, Held, Dead }
+    private PfPoint[] _pfState = [];
     private int _boWon, _boLost;
     private bool _attemptOver;
     private CounterStrikeSharp.API.Modules.Timers.Timer? _pfFaceTimer;
@@ -38,6 +40,7 @@ public partial class ApPlugin
         _pfPoints = new();
         _pfStart = null;
         _pfAssigned.Clear();
+        _pfState = [];
         if (MapDoc(Server.MapName)?["points"] is not JsonObject pts) return false;
         foreach (var (name, p) in pts.OrderBy(kv => kv.Key))
         {
@@ -46,6 +49,7 @@ public partial class ApPlugin
             if (kind == "prefire_bot") _pfPoints.Add((F(p["pos"]!), F(p["ang"]!)));
             else if (kind == "prefire_start") _pfStart = (F(p["pos"]!), F(p["ang"]!));
         }
+        _pfState = new PfPoint[_pfPoints.Count];
         return _pfStart != null && _pfPoints.Count > 0;
     }
 
@@ -66,7 +70,10 @@ public partial class ApPlugin
         ApplyEconomyCvars();
         ScenarioLive = true;
         if (resume) return;
-        Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team any; bot_quota {_pfPoints.Count}");
+        // at most 10 bots (10 players per team, and over that the quota manager kicks and re-adds bots
+        // all the time): a bot that dies comes back on the next point of the course, until every
+        // point has been cleared
+        Server.ExecuteCommand($"bot_kick; bot_quota_mode normal; bot_join_team ct; bot_quota {Math.Min(10, _pfPoints.Count)}");
         _pfFaceTimer?.Kill();
         _pfFaceTimer = AddTimer(5f, FaceSeenPlayers, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
         Announce($"Prefire sur {MapItemName} : {_pfPoints.Count} bots, BO{SlotInt("best_of", 3)} ({RoundsToWin} parcours réussis pour gagner). 5 s pour acheter, mort = parcours perdu.");
@@ -93,10 +100,16 @@ public partial class ApPlugin
     private void RegisterPrefire()
     {
         RegisterListener<Listeners.OnMapStart>(_ => { _pfFaceTimer?.Kill(); _pfFaceTimer = null; _pfPoints = new(); _pfAssigned.Clear(); });
+        RegisterEventHandler<EventPlayerDisconnect>((e, _) =>
+        {
+            if (PrefireLive && e.Userid is { IsValid: true, IsBot: true } p) OnPrefireDisconnect(p);
+            return HookResult.Continue;
+        });
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
             _attemptOver = false;
-            _pfForced.Clear();
+            _pfAssigned.Clear();
+            Array.Fill(_pfState, PfPoint.Free);
             return HookResult.Continue;
         });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
@@ -108,25 +121,21 @@ public partial class ApPlugin
                     AddTimer(0.3f, () => p.PlayerPawn.Value?.Teleport(V(st.Pos), new QAngle(0, st.Ang[1], 0), new Vector(0, 0, 0)));
                 return HookResult.Continue;
             }
-            // 10 players per team at most: the extra bots are written CT, then respawned (NOTES.md)
-            if (p.TeamNum != (byte)CsTeam.CounterTerrorist)
-            {
-                if (_pfForced.Add(p.Slot))
-                    AddTimer(0.1f, () =>
-                    {
-                        if (!p.IsValid) return;
-                        p.TeamNum = (byte)CsTeam.CounterTerrorist;
-                        Utilities.SetStateChanged(p, "CBaseEntity", "m_iTeamNum");
-                        p.Respawn();
-                    });
-                return HookResult.Continue;
-            }
+            if (p.TeamNum != (byte)CsTeam.CounterTerrorist) return HookResult.Continue;
             PlaceBot(p);
             return HookResult.Continue;
         });
         RegisterEventHandler<EventPlayerDeath>((e, _) =>
         {
-            if (!PrefireLive || _attemptOver || e.Userid is not { IsValid: true } dead) return HookResult.Continue;
+            if (!PrefireLive || e.Userid is not { IsValid: true } dead) return HookResult.Continue;
+            if (dead.IsBot && _pfAssigned.Remove(dead.Slot, out var di) && di < _pfState.Length)
+            {
+                _pfState[di] = PfPoint.Dead;
+                // the next point of the course gets this bot back
+                if (!_attemptOver && Array.IndexOf(_pfState, PfPoint.Free) >= 0)
+                    AddTimer(1f, () => { if (PrefireLive && !_attemptOver && dead is { IsValid: true, PawnIsAlive: false }) dead.Respawn(); });
+            }
+            if (_attemptOver) return HookResult.Continue;
             var rules = Utilities.GetGameRules();
             if (!dead.IsBot)
             {
@@ -135,7 +144,7 @@ public partial class ApPlugin
                 Announce($"parcours perdu ({_boWon}-{_boLost})");
                 rules?.TerminateRound(3f, RoundEndReason.CTsWin);
             }
-            else if (Utilities.GetPlayers().Where(b => b is { IsValid: true, IsBot: true }).All(b => !b.PawnIsAlive || b.Slot == dead.Slot))
+            else if (_pfState.Length > 0 && _pfState.All(st => st == PfPoint.Dead))
             {
                 _attemptOver = true;
                 _boWon++;
@@ -151,6 +160,13 @@ public partial class ApPlugin
         });
     }
 
+    // a bot kicked (quota manager) while holding a point frees it for its replacement
+    private void OnPrefireDisconnect(CCSPlayerController p)
+    {
+        if (!_pfAssigned.Remove(p.Slot, out var i) || i >= _pfState.Length) return;
+        if (_pfState[i] == PfPoint.Held) _pfState[i] = PfPoint.Free;
+    }
+
     private static Vector V(float[] a) => new(a[0], a[1], a[2]);
 
     /// A CT bot of the course: on its point (twice, the spawn tick overrides a teleport), frozen,
@@ -159,10 +175,15 @@ public partial class ApPlugin
     {
         if (!_pfAssigned.TryGetValue(bot.Slot, out var idx))
         {
-            var used = _pfAssigned.Values.ToHashSet();
-            idx = Enumerable.Range(0, _pfPoints.Count).FirstOrDefault(i => !used.Contains(i), -1);
-            if (idx < 0) return;
+            idx = Array.IndexOf(_pfState, PfPoint.Free);
+            if (idx < 0)
+            {
+                // a bot added by the quota manager with no point left (all held or dead): out of the round
+                AddTimer(0.3f, () => { if (bot is { IsValid: true, PawnIsAlive: true }) bot.PlayerPawn.Value?.CommitSuicide(false, true); });
+                return;
+            }
             _pfAssigned[bot.Slot] = idx;
+            _pfState[idx] = PfPoint.Held;
         }
         var (pos, ang) = _pfPoints[idx];
         foreach (var delay in new[] { 0.25f, 0.5f })

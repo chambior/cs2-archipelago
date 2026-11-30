@@ -104,7 +104,9 @@ DISCOUNTS = [f"{c} Discount" for c in CATEGORIES]   # -20 % on a category
 KILL_BONUS = "Kill Bonus"                           # +$100 per kill
 MONEY_CAP = "Money Cap Increase"                    # +$2000
 
-FILLERS = ["Healthshot", "Instant Reload", "Free Grenades", "Free Defuse Kit", "$300"]
+FILLERS = ["Free Healthshot", "Instant Reload", "Free Grenades", "Free Defuse Kit", "$300"]   # (renamed from "Healthshot", same ID)
+HEALTHSHOT = "Healthshot"   # unlocks buying a healthshot, $1000 (chambior 2026-11-30); added after the traps (stable IDs)
+HEALTHSHOT_PRICE = 1000
 TRAPS = ["Molotov Trap", "Weapon Drop Trap", "Flashbang Trap", "Two-Bullet Magazine Trap"]
 
 # ---------------------------------------------------------------- logic groups

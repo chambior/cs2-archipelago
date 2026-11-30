@@ -29,19 +29,23 @@ Gameplay only: the plugin never touches Valve inventory items (skins, knives, gl
   38 weapon multi-kills, kills in a round, rounds without dying, 19 misc achievements. Jumps and pro clips
   (per map) are not defined yet.
 
+## Items with a price
+
+- **Healthshot**: unlocks buying a healthshot for $1000 (the filler *Free Healthshot* gives one for free).
+
 ## Pool size (as generated, without jumps and pro clips)
 
 | | 3 maps | 7 maps | 11 maps |
 |---|---|---|---|
 | Locations | 88 | 120 | 152 |
-| Items (non-filler, non-trap) | 70 | 78 | 86 |
+| Items (non-filler, non-trap) | 71 | 79 | 87 |
 | Traps (default 10) | 10 | 10 | 10 |
-| Fillers | 8 | 32 | 56 |
-| *scenariosanity*: items / fillers | 78 / 0 | 102 / 8 | 126 / 16 |
-| *allied_bots off*: items / fillers | 66 / 12 | 74 / 36 | 82 / 60 |
-| *round_locations* (BO3): locations / fillers | 118 / 38 | 190 / 102 | 262 / 166 |
+| Fillers | 7 | 31 | 55 |
+| *scenariosanity*: items / fillers | 79 / 0 (9 traps) | 103 / 7 | 127 / 15 |
+| *allied_bots off*: items / fillers | 67 / 11 | 75 / 35 | 83 / 59 |
+| *round_locations* (BO3): locations / fillers | 118 / 37 | 190 / 101 | 262 / 165 |
 
-When the pool is too small, traps are dropped first (3 maps + scenariosanity leaves room for 10 traps and no filler).
+When the pool is too small, traps are dropped first (3 maps + scenariosanity leaves room for 9 traps and no filler).
 
 ## Development
 

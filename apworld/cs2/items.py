@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from BaseClasses import Item, ItemClassification as IC
 
-from .data import (ALLIED_BOT, BO_SCENARIOS, CLASSIC, DISCOUNTS, FILLERS, GAME, GRENADES, KILL_BONUS, MAP_NAMES,
+from .data import (ALLIED_BOT, HEALTHSHOT, BO_SCENARIOS, CLASSIC, DISCOUNTS, FILLERS, GAME, GRENADES, KILL_BONUS, MAP_NAMES,
                    MONEY_CAP, PROGRESSIVE_ARMOR, PROGRESSIVE_KIT, TRAPS, WEAPONS, ZEUS)
 
 if TYPE_CHECKING:
@@ -27,6 +27,7 @@ def _all_item_names() -> list[str]:
     names += [KILL_BONUS, MONEY_CAP]
     names += FILLERS
     names += TRAPS
+    names += [HEALTHSHOT]                                                 # appended later: IDs stay stable
     return names
 
 
@@ -42,7 +43,7 @@ ITEM_GROUPS = {
     "Fillers": set(FILLERS),
 }
 
-USEFUL = {"Decoy Grenade", *DISCOUNTS, KILL_BONUS, MONEY_CAP}
+USEFUL = {"Decoy Grenade", *DISCOUNTS, KILL_BONUS, MONEY_CAP, HEALTHSHOT}
 # copies beyond what the logic ever asks for are only useful
 PROGRESSION_COPIES = {PROGRESSIVE_ARMOR: 2, PROGRESSIVE_KIT: 1, ALLIED_BOT: 2}
 
@@ -78,6 +79,7 @@ def create_pool(world: CS2World) -> None:
     pool += [create_item(world, w.name) for w in WEAPONS]
     pool += [create_item(world, g) for g in GRENADES]
     pool.append(create_item(world, ZEUS))
+    pool.append(create_item(world, HEALTHSHOT))
 
     def progressive(name: str, count: int) -> None:
         for i in range(count):

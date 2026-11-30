@@ -1,0 +1,447 @@
+{
+  "map": "de_dust2",
+  "points": {
+    "killTraversPorte1": {
+      "kind": "point",
+      "pos": [
+        -276.43,
+        -470.09,
+        9.03
+      ],
+      "ang": [
+        54.43,
+        -177.55,
+        0
+      ],
+      "recorded": "2026-11-30T18:46:14Z"
+    },
+    "killTraversporte1": {
+      "kind": "point",
+      "pos": [
+        -305.04,
+        -593.93,
+        0.83
+      ],
+      "ang": [
+        17.09,
+        100.03,
+        0
+      ],
+      "recorded": "2026-11-30T18:46:29Z"
+    },
+    "killentraversportecible2": {
+      "kind": "point",
+      "pos": [
+        215.59,
+        2539.65,
+        -108.69
+      ],
+      "ang": [
+        5.03,
+        43.52,
+        0
+      ],
+      "recorded": "2026-11-30T18:47:13Z"
+    },
+    "killentraverstarget1": {
+      "kind": "point",
+      "pos": [
+        -1118.73,
+        1585.8,
+        -92.81
+      ],
+      "ang": [
+        4.82,
+        20.46,
+        0
+      ],
+      "recorded": "2026-11-30T18:47:03Z"
+    },
+    "killtraversporte2": {
+      "kind": "point",
+      "pos": [
+        -491.96,
+        -228.03,
+        0.44
+      ],
+      "ang": [
+        17.72,
+        86.76,
+        0
+      ],
+      "recorded": "2026-11-30T18:46:39Z"
+    },
+    "kqli1": {
+      "kind": "point",
+      "pos": [
+        1051.8,
+        2283.94,
+        20.54
+      ],
+      "ang": [
+        89,
+        -87.26,
+        0
+      ],
+      "recorded": "2026-11-30T18:43:11Z"
+    },
+    "kqli2": {
+      "kind": "point",
+      "pos": [
+        1272.61,
+        2138.44,
+        -0.32
+      ],
+      "ang": [
+        21.96,
+        86.89,
+        0
+      ],
+      "recorded": "2026-11-30T18:43:24Z"
+    },
+    "kqliTarget1": {
+      "kind": "point",
+      "pos": [
+        1269.92,
+        2325.27,
+        127.03
+      ],
+      "ang": [
+        89,
+        -176.07,
+        0
+      ],
+      "recorded": "2026-11-30T18:43:58Z"
+    },
+    "kqliTarget2": {
+      "kind": "point",
+      "pos": [
+        156.44,
+        3091.4,
+        150.89
+      ],
+      "ang": [
+        15.61,
+        -96.11,
+        0
+      ],
+      "recorded": "2026-11-30T18:44:11Z"
+    },
+    "kqlitargetMinimumHeight": {
+      "kind": "point",
+      "pos": [
+        1149.76,
+        2552.04,
+        96.19
+      ],
+      "ang": [
+        15.68,
+        -165.02,
+        0
+      ],
+      "recorded": "2026-11-30T18:45:11Z"
+    },
+    "pf_01": {
+      "kind": "prefire_bot",
+      "pos": [
+        -2046.79,
+        1814.07,
+        33.03
+      ],
+      "ang": [
+        -0.2,
+        -75.32,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:21Z"
+    },
+    "pf_02": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1927.2,
+        1814.06,
+        33.03
+      ],
+      "ang": [
+        0.03,
+        -90.81,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:26Z"
+    },
+    "pf_03": {
+      "kind": "prefire_bot",
+      "pos": [
+        -2182.97,
+        2098.03,
+        4.57
+      ],
+      "ang": [
+        -0.79,
+        -23.47,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:31Z"
+    },
+    "pf_04": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1841.57,
+        2583.93,
+        33.84
+      ],
+      "ang": [
+        0.53,
+        -97,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:38Z"
+    },
+    "pf_05": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1751.62,
+        2671.96,
+        66.03
+      ],
+      "ang": [
+        1.97,
+        -101.53,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:45Z"
+    },
+    "pf_06": {
+      "kind": "prefire_bot",
+      "pos": [
+        -2059.89,
+        2905.04,
+        33.57
+      ],
+      "ang": [
+        -0.07,
+        -85.21,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:50Z"
+    },
+    "pf_07": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1591.16,
+        2815.12,
+        11.23
+      ],
+      "ang": [
+        -0.92,
+        -108.34,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:56Z"
+    },
+    "pf_08": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1441.45,
+        2677.03,
+        14.2
+      ],
+      "ang": [
+        -0.5,
+        -119.46,
+        0
+      ],
+      "recorded": "2026-11-30T18:49:01Z"
+    },
+    "pf_09": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1707.97,
+        1620.03,
+        2.81
+      ],
+      "ang": [
+        0.09,
+        94.72,
+        0
+      ],
+      "recorded": "2026-11-30T18:49:07Z"
+    },
+    "pf_10": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1118.86,
+        2300.5,
+        1.42
+      ],
+      "ang": [
+        -1.82,
+        -149.68,
+        0
+      ],
+      "recorded": "2026-11-30T18:49:13Z"
+    },
+    "pf_11": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1316.22,
+        2683.93,
+        130.03
+      ],
+      "ang": [
+        4.8,
+        -124.94,
+        0
+      ],
+      "recorded": "2026-11-30T18:49:19Z"
+    },
+    "pf_12": {
+      "kind": "prefire_bot",
+      "pos": [
+        -1126.33,
+        2201.14,
+        -1.28
+      ],
+      "ang": [
+        -0.57,
+        179.62,
+        0
+      ],
+      "recorded": "2026-11-30T18:49:33Z"
+    },
+    "pf_start": {
+      "kind": "prefire_start",
+      "pos": [
+        -1794.31,
+        1161.18,
+        32.41
+      ],
+      "ang": [
+        1.3,
+        119.08,
+        0
+      ],
+      "recorded": "2026-11-30T18:48:10Z"
+    }
+  },
+  "zones": {
+    "kqli": {
+      "kind": "pro_clip",
+      "corners": [
+        [
+          1051.8,
+          2138.44
+        ],
+        [
+          1272.61,
+          2138.44
+        ],
+        [
+          1272.61,
+          2283.94
+        ],
+        [
+          1051.8,
+          2283.94
+        ]
+      ],
+      "z": [
+        -100000,
+        100000
+      ],
+      "recorded": "2026-11-30T18:44:39Z",
+      "condition": {
+        "kills": 1,
+        "attacker_in_air": true,
+        "player_in_zone": true,
+        "victim_in_zone": "kqliTarget"
+      },
+      "note": "KQLY : un kill en jumpshot depuis kqli sur un bot qui se trouve dans kqliTarget (toute arme)"
+    },
+    "kqliTarget": {
+      "kind": "pro_clip_target",
+      "corners": [
+        [
+          156.44,
+          2325.27
+        ],
+        [
+          1269.92,
+          2325.27
+        ],
+        [
+          1269.92,
+          3091.4
+        ],
+        [
+          156.44,
+          3091.4
+        ]
+      ],
+      "z": [
+        88.19,
+        100000
+      ],
+      "recorded": "2026-11-30T18:44:39Z"
+    },
+    "midDoor": {
+      "kind": "achievement",
+      "corners": [
+        [
+          -491.96,
+          -593.93
+        ],
+        [
+          -305.04,
+          -593.93
+        ],
+        [
+          -305.04,
+          -228.03
+        ],
+        [
+          -491.96,
+          -228.03
+        ]
+      ],
+      "z": [
+        -100000,
+        100000
+      ],
+      "recorded": "2026-11-30T18:47:32Z",
+      "condition": {
+        "kills": 1,
+        "penetrated": true,
+        "player_in_zone": true,
+        "victim_in_zone": "midDoorTarget"
+      },
+      "note": "Dust2 : kill à travers la porte du mid (balle qui traverse) depuis midDoor sur une victime dans midDoorTarget"
+    },
+    "midDoorTarget": {
+      "kind": "achievement_target",
+      "corners": [
+        [
+          -1118.73,
+          1585.8
+        ],
+        [
+          215.59,
+          1585.8
+        ],
+        [
+          215.59,
+          2539.65
+        ],
+        [
+          -1118.73,
+          2539.65
+        ]
+      ],
+      "z": [
+        -100000,
+        100000
+      ],
+      "recorded": "2026-11-30T18:47:32Z"
+    }
+  }
+}

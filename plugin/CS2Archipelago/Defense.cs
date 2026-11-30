@@ -173,7 +173,16 @@ public partial class ApPlugin
             }
             Server.NextFrame(() => Move(false));
             AddTimer(0.15f, () => Move(true));
-            AddTimer(0.2f, () => { if (b is { IsValid: true, PawnIsAlive: true }) b.GiveNamedItem(Catalog.Defuser); });   // kit (chambior)
+            AddTimer(0.2f, () =>
+            {
+                if (b is not { IsValid: true, PawnIsAlive: true }) return;
+                b.GiveNamedItem(Catalog.Defuser);       // kit (chambior)
+                // the prototype's loadout, the CT pistol: the game no longer gives a default pistol
+                // (ApplyDefaultPistol), the bots had only their knife
+                if (b.PlayerPawn.Value?.WeaponServices?.MyWeapons.Any(h => h.Value?.DesignerName == Catalog.StartingPistol) != true)
+                    b.GiveNamedItem(Catalog.StartingPistol);
+                AddTimer(0.1f, () => { if (b.IsValid) b.ExecuteClientCommandFromServer("slot2"); });
+            });
         }
         var dead = bots.FirstOrDefault(b => !b.PawnIsAlive);
         if (dead != null) { dead.Respawn(); Place(dead); return; }

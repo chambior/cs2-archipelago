@@ -55,7 +55,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
             else { _debug = new DebugApi(this, Config.DebugApi); _debug.Start(); }
         }
         if (Config.AutoConnect && Config.Server != "" && Config.Slot != "")
-            Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
+            _ = Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
     }
 
     public override void Unload(bool hotReload)
@@ -84,7 +84,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         Config.Slot = info.GetArg(2);
         Config.Password = info.ArgCount > 3 ? info.GetArg(3) : "";
         SaveConfig();
-        Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
+        _ = Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
     }
 
     [ConsoleCommand("css_ap_status", "Archipelago connection and progress")]

@@ -11,43 +11,47 @@ internal sealed class ApClient(ApPlugin plugin)
 {
     public const string Game = "Counter-Strike 2";
     private ArchipelagoSession? _session;
-    private readonly object _lock = new();
     public Dictionary<string, object> SlotData { get; private set; } = new();
     public bool Connected => _session?.Socket.Connected == true;
     public string SlotName => _session?.Players.ActivePlayer.Name ?? "";
 
-    public void Connect(string server, string slot, string password)
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// Async all the way: the blocking TryConnectAndLogin timed out inside CounterStrikeSharp
+    /// (it works in a plain console program).
+    public async Task Connect(string server, string slot, string password)
     {
-        lock (_lock)
+        await _gate.WaitAsync();
+        try
         {
             Disconnect();
-            try
+            var uri = server.Contains("://") ? new Uri(server) : new Uri("ws://" + server);
+            var session = ArchipelagoSessionFactory.CreateSession(uri);
+            session.Items.ItemReceived += OnItemReceived;
+            await session.ConnectAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            var result = await session.LoginAsync(Game, slot, ItemsHandlingFlags.AllItems, null, null, null,
+                string.IsNullOrEmpty(password) ? null : password, true).WaitAsync(TimeSpan.FromSeconds(15));
+            if (result is LoginFailure fail)
             {
-                var uri = server.Contains("://") ? new Uri(server) : new Uri("ws://" + server);
-                var session = ArchipelagoSessionFactory.CreateSession(uri);
-                session.Items.ItemReceived += OnItemReceived;
-                var result = session.TryConnectAndLogin(Game, slot, ItemsHandlingFlags.AllItems,
-                    password: string.IsNullOrEmpty(password) ? null : password, requestSlotData: true);
-                if (result is LoginFailure fail)
-                {
-                    plugin.Log($"login failed: {string.Join("; ", fail.Errors)}");
-                    plugin.Announce($"connexion à {server} impossible : {string.Join("; ", fail.Errors)}");
-                    return;
-                }
-                _session = session;
-                SlotData = ((LoginSuccessful)result).SlotData ?? new();
-                plugin.Log($"connected to {server} as {slot}");
-                plugin.Announce($"connecté à la room ({server}, slot {slot})");
-                // locations done while offline go out now
-                var pending = plugin.State.Checked.Select(n => LocationId(n)).Where(id => id > 0).ToArray();
-                if (pending.Length > 0) session.Locations.CompleteLocationChecks(pending);
+                plugin.Log($"login failed: {string.Join("; ", fail.Errors)}");
+                plugin.Announce($"connexion à {server} refusée : {string.Join("; ", fail.Errors)}");
+                return;
             }
-            catch (Exception e)
-            {
-                plugin.Log($"connection error: {e.Message}");
-                plugin.Announce($"erreur de connexion : {e.Message}");
-            }
+            _session = session;
+            SlotData = ((LoginSuccessful)result).SlotData ?? new();
+            plugin.Log($"connected to {server} as {slot}");
+            plugin.Announce($"connecté à la room ({server}, slot {slot})");
+            // locations done while offline go out now
+            var pending = plugin.State.Checked.Select(LocationId).Where(id => id > 0).ToArray();
+            if (pending.Length > 0) await session.Locations.CompleteLocationChecksAsync(pending);
         }
+        catch (Exception e)
+        {
+            var msg = e is AggregateException ae ? ae.Flatten().InnerException?.Message ?? e.Message : e.Message;
+            plugin.Log($"connection error ({e.GetType().Name}): {msg}");
+            plugin.Announce($"erreur de connexion : {msg}");
+        }
+        finally { _gate.Release(); }
     }
 
     public void Disconnect()

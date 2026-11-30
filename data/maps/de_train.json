@@ -57,6 +57,21 @@
       ],
       "recorded": "2026-11-30T20:52:18Z"
     },
+    "defstart": {
+      "kind": "defense_player",
+      "pos": [
+        240.36,
+        -21.92,
+        -215.97
+      ],
+      "ang": [
+        6.14,
+        -7.4,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:02Z",
+      "site": "A"
+    },
     "earlyBaclony1": {
       "kind": "point",
       "pos": [
@@ -84,6 +99,82 @@
         0
       ],
       "recorded": "2026-11-30T20:51:34Z"
+    },
+    "spawn1": {
+      "kind": "defense_bot",
+      "pos": [
+        1274.2,
+        447.96,
+        -211.97
+      ],
+      "ang": [
+        4.45,
+        -171.39,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:12Z",
+      "site": "A"
+    },
+    "spawn2": {
+      "kind": "defense_bot",
+      "pos": [
+        690.91,
+        -804.47,
+        -222.34
+      ],
+      "ang": [
+        3.85,
+        152.09,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:19Z",
+      "site": "A"
+    },
+    "spawn4": {
+      "kind": "defense_bot",
+      "pos": [
+        -814.82,
+        722.78,
+        -215.97
+      ],
+      "ang": [
+        5.35,
+        -84.98,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:35Z",
+      "site": "A"
+    },
+    "spawn3": {
+      "kind": "defense_bot",
+      "pos": [
+        -677.47,
+        -338.88,
+        -213.47
+      ],
+      "ang": [
+        4.61,
+        8.56,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:26Z",
+      "site": "A"
+    },
+    "defA_bomb": {
+      "kind": "defense_bomb",
+      "pos": [
+        240.36,
+        -21.92,
+        -215.97
+      ],
+      "ang": [
+        6.14,
+        -7.4,
+        0
+      ],
+      "recorded": "2026-11-30T20:57:02Z",
+      "site": "A",
+      "note": "sous le départ du joueur"
     }
   },
   "zones": {
@@ -176,6 +267,16 @@
         -15.97
       ],
       "recorded": "2026-11-30T20:52:21Z"
+    }
+  },
+  "scenarios": {
+    "defense": {
+      "sites": [
+        "A"
+      ],
+      "bot_spawn_every_s": 3,
+      "bots": 10,
+      "bomb_timer_s": 50
     }
   }
 }

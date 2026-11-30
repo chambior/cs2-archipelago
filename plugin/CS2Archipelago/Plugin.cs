@@ -78,7 +78,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
 
     [ConsoleCommand("css_ap_connect", "css_ap_connect <host:port> <slot> [password]: join an Archipelago room")]
     [CommandHelper(minArgs: 2, usage: "<host:port> <slot> [password]", whoCanExecute: CommandUsage.SERVER_ONLY)]
-    public void CmdConnect(CCSPlayerController? _, CommandInfo info)
+    public void CmdConnect(CCSPlayerController? caller, CommandInfo info)
     {
         Config.Server = info.GetArg(1);
         Config.Slot = info.GetArg(2);

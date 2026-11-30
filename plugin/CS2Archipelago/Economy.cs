@@ -38,7 +38,8 @@ public partial class ApPlugin
 
     private void RegisterEconomy()
     {
-        RegisterListener<Listeners.OnMapStart>(_ => { _restorePending = true; AddTimer(1f, ApplyDefaultPistol); });
+        RegisterListener<Listeners.OnMapStart>(_ => { _restorePending = true; AddTimer(1f, ApplyDefaultPistol); AddTimer(1f, NoTeamDamageKick); });
+        NoTeamDamageKick();
         ApplyDefaultPistol();
         // a game restart (mp_restartgame, used by the scenarios) resets money and weapons on the game's side
         RegisterEventHandler<EventBeginNewMatch>((_, _) => { _restorePending = true; return HookResult.Continue; });
@@ -111,6 +112,11 @@ public partial class ApPlugin
     /// The game gives a side's default pistol only if that side can buy it (P2000 as T: it gave the
     /// Glock anyway). So: the chosen pistol is the game's default on the side that has it, the other
     /// side gets none from the game and the plugin gives it at spawn (OnHumanSpawn, no take-back).
+    /// Never a warning or a kick for team damage (chambior: a player banned by accident from his own
+    /// server). gungnir.cfg sets it at start, but the competitive config loaded with each map resets it.
+    internal void NoTeamDamageKick() =>
+        Server.ExecuteCommand("mp_autokick 0; mp_td_dmgtowarn 100000; mp_td_dmgtokick 100000; mp_td_spawndmgthreshold 100000");
+
     internal void ApplyDefaultPistol()
     {
         // the game resolves a default pistol through the player's own loadout (weapon_hkp2000 gave

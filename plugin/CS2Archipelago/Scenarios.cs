@@ -113,6 +113,7 @@ public partial class ApPlugin
             "mp_ignore_round_win_conditions 0", "mp_give_player_c4 1", "mp_limitteams 0", "mp_autoteambalance 0",
             $"mp_maxrounds {2 * mr}", "mp_halftime 1", "mp_match_can_clinch 1", "mp_overtime_enable 0",
             "mp_match_end_restart 0", "mp_match_end_changelevel 0", "mp_warmuptime 0"));
+        NoTeamDamageKick();
         SetupBots(team, 5, AlliedBots);
         ScenarioLive = true;
         _teamsToEnforce = (team, 5, AlliedBots);
@@ -120,12 +121,32 @@ public partial class ApPlugin
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
     }
 
+    /// A player (re)joining a scenario in progress goes to his side: the one with fewer bots (the
+    /// enemies are 5, the allies at most 4), whatever the halftime did meanwhile.
+    private void PlaceReturningPlayer(CCSPlayerController p)
+    {
+        var bots = Utilities.GetPlayers().Where(b => b is { IsValid: true, IsBot: true }).ToList();
+        var t = bots.Count(b => b.TeamNum == (byte)CsTeam.Terrorist);
+        var ct = bots.Count(b => b.TeamNum == (byte)CsTeam.CounterTerrorist);
+        var side = t <= ct ? CsTeam.Terrorist : CsTeam.CounterTerrorist;
+        p.ChangeTeam(side);
+        Log($"{p.PlayerName} back in the scenario, on the {side} side");
+    }
+
     private void RegisterScenarios()
     {
+        // a reconnection during a scenario: put back on his side (the team menu is blocked)
+        RegisterEventHandler<EventPlayerConnectFull>((e, _) =>
+        {
+            if (ScenarioLive && e.Userid is { IsValid: true, IsBot: false } p)
+                AddTimer(1f, () => { if (p.IsValid && p.TeamNum < (byte)CsTeam.Terrorist) PlaceReturningPlayer(p); });
+            return HookResult.Continue;
+        });
         // no team change by the player during a scenario (the scenario places him)
         AddCommandListener("jointeam", (p, _) =>
         {
             if (!ScenarioLive || p is not { IsValid: true, IsBot: false }) return HookResult.Continue;
+            if (p.TeamNum < (byte)CsTeam.Terrorist) { PlaceReturningPlayer(p); return HookResult.Handled; }
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} c'est le scénario qui choisit ton équipe");
             return HookResult.Handled;
         });

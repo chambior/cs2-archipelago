@@ -158,9 +158,16 @@ public partial class ApPlugin
             _restorePending = false;
             SetMoney(p, State.Money);
             p.RemoveWeapons();
-            p.GiveNamedItem("weapon_knife");
-            foreach (var w in State.Arsenal) p.GiveNamedItem(w);
-            if (State.ArmorValue > 0) p.GiveNamedItem(State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar);
+            // given a moment later: items given in the frame RemoveWeapons ran are lost (seen: no weapon at all)
+            var arsenal = State.Arsenal.ToList();
+            var armor = State.ArmorValue > 0 ? (State.Helmet ? Catalog.KevlarHelmet : Catalog.Kevlar) : null;
+            AddTimer(0.1f, () =>
+            {
+                if (p is not { IsValid: true, PawnIsAlive: true }) return;
+                p.GiveNamedItem("weapon_knife");
+                foreach (var w in arsenal) p.GiveNamedItem(w);
+                if (armor != null) p.GiveNamedItem(armor);
+            });
             // arrived on the map chosen in the menu: its scenario starts
             if (State.CurrentScenario != "" && Server.MapName == State.CurrentMap && !ScenarioLive) StartScenario();
             // the pistol and free gear a little later: never take back in the frame things were given

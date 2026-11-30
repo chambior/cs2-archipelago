@@ -77,6 +77,7 @@ public partial class ApPlugin
         _pfFaceTimer?.Kill();
         _pfFaceTimer = AddTimer(5f, FaceSeenPlayers, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
         Announce($"Prefire sur {MapItemName} : {_pfPoints.Count} bots, BO{SlotInt("best_of", 3)} ({RoundsToWin} parcours réussis pour gagner). 5 s pour acheter, mort = parcours perdu.");
+        ExpectRestart(2);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 2");
     }
 

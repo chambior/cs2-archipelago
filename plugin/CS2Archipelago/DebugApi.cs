@@ -97,6 +97,7 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 return new JsonObject { ["sent"] = plugin.Ap.LocationId(Arg("location")) > 0 };
             case "money":
                 s.Money = int.Parse(Arg("amount")); s.Save();
+                foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.SetMoneyOf(p, s.Money);
                 return new JsonObject { ["money"] = s.Money };
             case "round":
                 plugin.ForceRound(Arg("result") == "win");

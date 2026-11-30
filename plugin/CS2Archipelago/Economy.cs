@@ -65,7 +65,8 @@ public partial class ApPlugin
             ApplyDefaultPistol();
             // the money is saved here, once the round's payouts (loss bonus, win, kills) are in: saved at
             // the round end it missed them, and a restore then wiped the loss bonus (chambior respawned broke)
-            if (!_restorePending)
+            // never the warmup's money (the game gives $10000 or so), never right after a restart
+            if (!_restorePending && Utilities.GetGameRules() is { WarmupPeriod: false })
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                     if (p.InGameMoneyServices is { } m) State.Money = m.Account;
             State.Save();
@@ -113,6 +114,7 @@ public partial class ApPlugin
             // the money with this round's payouts (they come a little after the event), for the halftime
             AddTimer(3f, () =>
             {
+                if (_restorePending || Utilities.GetGameRules() is not { WarmupPeriod: false }) return;
                 foreach (var p in humans.Where(p => p.IsValid))
                 {
                     if (p.InGameMoneyServices is not { } m) continue;
@@ -132,6 +134,16 @@ public partial class ApPlugin
                 Snapshot(p, takeBackPickups: false);
         });
     }
+
+    /// Before a restart the plugin asks for (a scenario starts): the game will reset money and
+    /// weapons, the next spawn gives the saved ones back. EventBeginNewMatch comes after the first
+    /// round start, too late: that round start saved the game's $800 (chambior lost his money).
+    internal void ExpectRestart(float delay)
+    {
+        _restorePending = true;
+        _restoreNotBefore = Server.CurrentTime + delay;      // a spawn before the restart (team change) must not use it
+    }
+    private float _restoreNotBefore;
 
     internal void ApplyMoneyCap() => Server.ExecuteCommand($"mp_maxmoney {MaxMoney}");
 
@@ -168,6 +180,8 @@ public partial class ApPlugin
         var ct = StartPistol == "weapon_usp_silencer" ? "weapon_usp_silencer" : "\"\"";
         Server.ExecuteCommand($"mp_t_default_secondary {t}; mp_ct_default_secondary {ct}");
     }
+
+    internal void SetMoneyOf(CCSPlayerController p, int amount) => SetMoney(p, amount);
 
     private void AddMoney(CCSPlayerController p, int amount)
     {
@@ -291,7 +305,7 @@ public partial class ApPlugin
     {
         if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pawn) return;
         ApplyMoneyCap();
-        if (_restorePending)
+        if (_restorePending && Server.CurrentTime >= _restoreNotBefore)
         {
             // a map change or a restart: money and arsenal as they were
             _restorePending = false;

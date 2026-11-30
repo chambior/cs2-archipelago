@@ -36,6 +36,7 @@ public partial class ApPlugin
         if (changed)
         {
             Log("teams fixed after the restart");
+            ExpectRestart(1);
             Server.ExecuteCommand("mp_restartgame 1");     // everyone respawns on the right side
         }
     }
@@ -120,6 +121,7 @@ public partial class ApPlugin
         ScenarioLive = true;
         _teamsToEnforce = (team, 5, AlliedBots);
         Announce($"Classique sur {MapItemName} : MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
+        ExpectRestart(3);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
     }
 

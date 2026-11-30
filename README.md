@@ -1,0 +1,55 @@
+# cs2-archipelago
+
+Counter-Strike 2 as an [Archipelago](https://archipelago.gg) game: a metroidvania-like run against
+bots on a CS2 dedicated server. Maps are regions, scenarios sub-regions, weapons and equipment the keys.
+Everything runs server-side in a CounterStrikeSharp plugin: the players' CS2 is never modified.
+Gameplay only: the plugin never touches Valve inventory items (skins, knives, gloves, ranks).
+
+**Status: in development.** The apworld generates; the plugin is not written yet.
+
+## Layout
+
+| Path | |
+|---|---|
+| `apworld/cs2/` | the Archipelago world (items, locations, logic, options) and its tests |
+| `plugin/` | the CounterStrikeSharp plugin (to come) |
+| `templates/Counter-Strike 2.yaml` | player YAML template |
+| `data/maps/` | per-map data recorded in game (prefire bots, zones, jumps) |
+| `tools/build-apworld.sh` | builds `dist/cs2.apworld` |
+
+## The game in short
+
+- **Goal**: win the Classic match on every map of the seed (MR8 by default, a draw is a loss).
+- **Start**: one map, one random scenario, a P2000 and a knife, $800. Arms Race is open on every unlocked map.
+- **Scenarios** (best-of, BO3 by default): Prefire, Retake, Defense, Survival, Boss; plus Classic (one item per map)
+  and Arms Race.
+- **Items**: maps, scenarios, Classic per map, 33 weapons, 5 grenades, Zeus, progressive armor (4) and defuse kit (2),
+  up to 4 allied bots, discounts, kill bonus, money cap; fillers and traps.
+- **Locations**: scenario wins per map (optionally each round won), Arms Race (golden knife, win), Classic win per map,
+  38 weapon multi-kills, kills in a round, rounds without dying, 19 misc achievements. Jumps and pro clips
+  (per map) are not defined yet.
+
+## Pool size (as generated, without jumps and pro clips)
+
+| | 3 maps | 7 maps | 11 maps |
+|---|---|---|---|
+| Locations | 88 | 120 | 152 |
+| Items (non-filler, non-trap) | 70 | 78 | 86 |
+| Traps (default 10) | 10 | 10 | 10 |
+| Fillers | 8 | 32 | 56 |
+| *scenariosanity*: items / fillers | 78 / 0 | 102 / 8 | 126 / 16 |
+| *allied_bots off*: items / fillers | 66 / 12 | 74 / 36 | 82 / 60 |
+| *round_locations* (BO3): locations / fillers | 118 / 38 | 190 / 102 | 262 / 166 |
+
+When the pool is too small, traps are dropped first (3 maps + scenariosanity leaves room for 10 traps and no filler).
+
+## Development
+
+Tests run inside an Archipelago checkout (0.6.8) with this world linked as `worlds/cs2`:
+
+```bash
+ln -s "$PWD/apworld/cs2" <Archipelago>/worlds/cs2
+cd <Archipelago> && python -m unittest discover -s worlds/cs2/test -t .
+```
+
+Build the apworld: `tools/build-apworld.sh`, then drop `dist/cs2.apworld` into Archipelago's `custom_worlds/`.

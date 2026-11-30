@@ -75,6 +75,12 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     ["ap"] = plugin.Ap.StatusLine(), ["money"] = s.Money, ["item_index"] = s.ItemIndex,
                     ["items"] = new JsonArray(s.Items.Select(i => (JsonNode)i).ToArray()),
                     ["checked"] = new JsonArray(s.Checked.Select(i => (JsonNode)i).ToArray()),
+                    ["scenario"] = s.CurrentScenario, ["live"] = plugin.ScenarioLive,
+                    ["players"] = new JsonArray(Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }).Select(p => (JsonNode)new JsonObject
+                    {
+                        ["name"] = p.PlayerName, ["team"] = p.TeamNum, ["alive"] = p.PawnIsAlive,
+                        ["weapons"] = new JsonArray((p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value?.DesignerName) ?? []).Where(n => n != null).Select(n => (JsonNode)n!).ToArray()),
+                    }).ToArray()),
                 };
             case "give":
                 s.Items.Add(Arg("item")); s.Save(); plugin.UpdateProhibited();

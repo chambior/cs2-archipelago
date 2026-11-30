@@ -52,6 +52,13 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterEconomy();
         RegisterScenarios();
         HookBuys();
+        // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the
+        // match ("ça reset au bout de 2/3 rounds": each deploy)
+        if (hotReload && State.CurrentScenario != "" && Server.MapName == State.CurrentMap)
+        {
+            ScenarioLive = true;
+            _restorePending = false;
+        }
         if (Config.DebugApi.Enabled)
         {
             if (string.IsNullOrEmpty(Config.DebugApi.Token)) Log("DebugApi enabled without Token: not started");

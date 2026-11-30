@@ -79,7 +79,7 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     ["players"] = new JsonArray(Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }).Select(p => (JsonNode)new JsonObject
                     {
                         ["name"] = p.PlayerName, ["team"] = p.TeamNum, ["alive"] = p.PawnIsAlive,
-                        ["weapons"] = new JsonArray((p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value?.DesignerName) ?? []).Where(n => n != null).Select(n => (JsonNode)n!).ToArray()),
+                        ["weapons"] = new JsonArray((p.PlayerPawn.Value?.WeaponServices?.MyWeapons.Select(h => h.Value is { IsValid: true } w ? $"{w.DesignerName}#{w.AttributeManager.Item.ItemDefinitionIndex}" : null) ?? []).Where(n => n != null).Select(n => (JsonNode)n!).ToArray()),
                     }).ToArray()),
                 };
             case "give":

@@ -149,6 +149,13 @@ public partial class ApPlugin
         foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false, PawnIsAlive: true }))
         {
             if (p.PlayerPawn.Value is not { } pawn) continue;
+            // a defuse kit picked up from a dead teammate, not unlocked: it is a flag, not a weapon
+            if (KitLevel < 1 && pawn.ItemServices is { } kisv && new CCSPlayer_ItemServices(kisv.Handle) is { HasDefuser: true } items)
+            {
+                items.HasDefuser = false;
+                Utilities.SetStateChanged(pawn, "CCSPlayerPawn", "m_pItemServices");
+                p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} kit ramassé mais pas débloqué : repris");
+            }
             var weapons = pawn.WeaponServices?.MyWeapons.Select(h => h.Value).Where(w => w is { IsValid: true }).Select(w => w!).ToList() ?? [];
             bool Free(string e) => e.StartsWith("weapon_knife") || e == "weapon_c4";
             var locked = weapons.Select(EntityOf).Where(e => !Free(e) && !Unlocked(e)).ToList();
@@ -157,7 +164,7 @@ public partial class ApPlugin
             if (!keep.Any(e => e == Catalog.StartingPistol || Catalog.ByEntity.TryGetValue(e, out var c) && c.Slot == "secondary"))
                 keep.Add(StartPistol);         // a locked pistol (a USP-S from the loadout) is replaced
             var bomb = weapons.FirstOrDefault(w => w.DesignerName == "weapon_c4");
-            var kit = pawn.ItemServices is { } isv && new CCSPlayer_ItemServices(isv.Handle).HasDefuser;
+            var kit = KitLevel >= 1 && pawn.ItemServices is { } isv && new CCSPlayer_ItemServices(isv.Handle).HasDefuser;
             p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} ramassé mais pas débloqué, repris : {string.Join(", ", locked.Select(e => e.Replace("weapon_", "")))}");
             var wait = 0f;
             if (bomb != null)

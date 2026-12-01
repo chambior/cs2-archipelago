@@ -173,7 +173,9 @@ public partial class ApPlugin
         "cash_team_win_by_time_running_out_bomb 0", "cash_team_planted_bomb_but_defused 0",
         "cash_player_bomb_planted 0", "cash_player_bomb_defused 0",
         "cash_team_elimination_hostage_map_t 0", "cash_team_elimination_hostage_map_ct 0",
-        "cash_team_win_by_hostage_rescue 0", "cash_team_win_by_time_running_out_hostage 0"));
+        "cash_team_win_by_hostage_rescue 0", "cash_team_win_by_time_running_out_hostage 0",
+        // the game's bonus for a team with fewer players ($1000 a round: alone against 5 bots, chambior)
+        "cash_team_bonus_shorthanded 0"));
 
     internal void ApplyDefaultPistol()
     {

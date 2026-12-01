@@ -22,41 +22,43 @@ public partial class ApPlugin
 
     private bool RetakeLive => ScenarioLive && State.CurrentScenario == "Retake";
 
+    /// The site: the map's Defense site (recorded bomb spot), or another one named in the map file
+    /// (scenarios.retake.site; Overpass: B, chambior), then found with the game's bombsite center.
+    /// The T bots' spots: the map's deathmatch spawns around the bomb (on the floor, made by the
+    /// mappers), then the recorded points nearby (Defense start and bomb, prefire).
     private void LoadRetakeSpots()
     {
         _rtSpots = new();
         _rtSite = LoadDefense();
-        // another site than the Defense one (scenarios.retake.site in the map file; Overpass: B, chambior):
-        // the game's bombsite center, and the map's deathmatch spawns around it (spots on the floor)
+        static float D2(float[] p, float[] q) => MathF.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
         var want = MapDoc(Server.MapName)?["scenarios"]?["retake"]?["site"]?.ToString();
         if (want != null && (_rtSite == null || want != _rtSite.Site))
         {
             var res = Utilities.FindAllEntitiesByDesignerName<CCSPlayerResource>("cs_player_manager").FirstOrDefault();
             var c = want == "B" ? res?.BombsiteCenterB : res?.BombsiteCenterA;
-            if (c == null) { Log("retake: no bombsite center"); _rtSite = null; return; }
+            if (c == null || c.X == 0 && c.Y == 0 && c.Z == 0) { Log($"retake: no bombsite center for {want} yet"); _rtSite = null; return; }
             float[] center = [c.X, c.Y, c.Z];
-            static float D2(float[] p, float[] q) => MathF.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
-            var dm = Utilities.FindAllEntitiesByDesignerName<CBaseEntity>("info_deathmatch_spawn")
-                .Where(e => e.AbsOrigin != null).Select(e => (Pos: new[] { e.AbsOrigin!.X, e.AbsOrigin.Y, e.AbsOrigin.Z }, Yaw: e.AbsRotation?.Y ?? 0f))
-                .Where(s => D2(s.Pos, center) < 1000 && Math.Abs(s.Pos[2] - center[2]) < 250)
-                .OrderBy(s => D2(s.Pos, center)).ToList();
-            if (dm.Count == 0) { Log($"retake: no spot around site {want}"); _rtSite = null; return; }
-            _rtSpots = dm.Take(8).ToList();
-            var bomb = dm[0].Pos;
-            _rtSite = new DefenseSetup(want, RetakeTimer, 0, 0, bomb, [0, 0, 0], bomb, []);
-            Log($"retake: site {want}, center {center[0]:0} {center[1]:0} {center[2]:0}, {dm.Count} spots around");
-            return;
+            _rtSite = new DefenseSetup(want, RetakeTimer, 0, 0, center, [0, 0, 0], center, []);
         }
         if (_rtSite == null) return;
-        var b = _rtSite.BombPos;
-        static float D(float[] p, float[] q) => MathF.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
-        _rtSpots.Add((_rtSite.PlayerPos, _rtSite.PlayerAng[1]));
-        if (D(_rtSite.BombPos, _rtSite.PlayerPos) > 60) _rtSpots.Add((_rtSite.BombPos, _rtSite.PlayerAng[1]));
-        if (MapDoc(Server.MapName)?["points"] is JsonObject pts)
-            _rtSpots.AddRange(pts.Select(kv => kv.Value).Where(v => v?["pos"] != null && v["kind"]?.ToString() is "prefire_bot")
-                .Select(v => (Pos: F(v!["pos"]!), Yaw: v["ang"] is { } a ? F(a)[1] : 0f))
-                .Where(s => D(s.Pos, b) < 900 && Math.Abs(s.Pos[2] - b[2]) < 200)
-                .OrderBy(s => D(s.Pos, b)));
+        var bomb = _rtSite.BombPos;
+        var dm = Utilities.FindAllEntitiesByDesignerName<CBaseEntity>("info_deathmatch_spawn")
+            .Where(e => e.AbsOrigin != null).Select(e => (Pos: new[] { e.AbsOrigin!.X, e.AbsOrigin.Y, e.AbsOrigin.Z }, Yaw: e.AbsRotation?.Y ?? 0f))
+            .Where(sp => D2(sp.Pos, bomb) < 1000 && Math.Abs(sp.Pos[2] - bomb[2]) < 250)
+            .OrderBy(sp => D2(sp.Pos, bomb)).Take(8).ToList();
+        _rtSpots.AddRange(dm);
+        if (_rtSite.Spawns.Count > 0)      // the recorded Defense site: its own points too
+        {
+            _rtSpots.Add((_rtSite.PlayerPos, _rtSite.PlayerAng[1]));
+            if (MapDoc(Server.MapName)?["points"] is JsonObject pts)
+                _rtSpots.AddRange(pts.Select(kv => kv.Value).Where(v => v?["pos"] != null && v["kind"]?.ToString() is "prefire_bot")
+                    .Select(v => (Pos: F(v!["pos"]!), Yaw: v["ang"] is { } a ? F(a)[1] : 0f))
+                    .Where(sp => D2(sp.Pos, bomb) < 900 && Math.Abs(sp.Pos[2] - bomb[2]) < 200)
+                    .OrderBy(sp => D2(sp.Pos, bomb)));
+        }
+        // a bomb found by the bombsite center may float: put it on the nearest spot's floor
+        if (_rtSite.Spawns.Count == 0 && dm.Count > 0) _rtSite = _rtSite with { BombPos = dm[0].Pos };
+        if (_rtSpots.Count == 0) _rtSpots.Add((bomb, 0));
     }
 
     internal System.Text.Json.Nodes.JsonObject RetakeSpotsInfo()
@@ -99,7 +101,11 @@ public partial class ApPlugin
     {
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
-            if (RetakeLive) { _rtNext = 0; BalanceBots(RetakeBots, AlliedBots); ZeroBotMoney(); }
+            if (RetakeLive)
+            {
+                if (_rtSite == null || _rtSpots.Count == 0) LoadRetakeSpots();     // the bombsite center was not known yet
+                _rtNext = 0; BalanceBots(RetakeBots, AlliedBots); ZeroBotMoney();
+            }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>

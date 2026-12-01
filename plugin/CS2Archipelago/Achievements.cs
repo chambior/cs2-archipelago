@@ -21,6 +21,10 @@ public partial class ApPlugin
         public readonly HashSet<string> PickedUp = new();      // weapons picked up (not bought) this round
     }
     private RoundLog _rl = new();
+    // who is defusing (any player), and when a defuse was cut: a CT killed while defusing gets his
+    // defuse aborted by the game, maybe before the death event, and his pawn no longer says IsDefusing
+    private readonly HashSet<int> _defusersNow = new();
+    private readonly Dictionary<int, float> _defuseCutAt = new();
     private int _roundsAlive;                                  // consecutive rounds survived (C)
     private CounterStrikeSharp.API.Modules.Timers.Timer? _capTimer;
 
@@ -36,7 +40,8 @@ public partial class ApPlugin
 
     private void RegisterAchievements()
     {
-        RegisterEventHandler<EventRoundStart>((_, _) => { _rl = new RoundLog(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { _rl = new RoundLog(); _defusersNow.Clear(); _defuseCutAt.Clear(); return HookResult.Continue; });
+        RegisterEventHandler<EventBombBegindefuse>((e, _) => { if (e.Userid is { IsValid: true } d) _defusersNow.Add(d.Slot); return HookResult.Continue; });
         RegisterEventHandler<EventItemPurchase>((e, _) =>
         {
             if (IsP(e.Userid)) NoteBought();
@@ -102,7 +107,9 @@ public partial class ApPlugin
             if (IsGun(weapon) && pawn?.WeaponServices?.ActiveWeapon.Value is { } w && w.Clip1 == 0
                 && Catalog.Normalize(EntityOf(w)) == Catalog.Normalize("weapon_" + weapon)) Ap.Check("Magic Bullet");
             // a CT killed while he defuses
-            if (v.TeamNum == (byte)CsTeam.CounterTerrorist && a.TeamNum == (byte)CsTeam.Terrorist && v.PlayerPawn.Value is { IsDefusing: true })
+            var wasDefusing = _defusersNow.Contains(v.Slot) || v.PlayerPawn.Value is { IsDefusing: true }
+                || _defuseCutAt.TryGetValue(v.Slot, out var cut) && now - cut < 0.5f;
+            if (v.TeamNum == (byte)CsTeam.CounterTerrorist && a.TeamNum == (byte)CsTeam.Terrorist && wasDefusing)
                 Ap.Check("Counter-Counter-Terrorist");
             if (_rl.PickedUp.Contains(weapon) || _rl.PickedUp.Contains("weapon_" + weapon)) Ap.Check("Friendly Firearms");
             if (_rl.DefuseAborted) _rl.KillAfterAbort = true;
@@ -110,6 +117,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventBombAbortdefuse>((e, _) =>
         {
+            if (e.Userid is { IsValid: true } d && _defusersNow.Remove(d.Slot)) _defuseCutAt[d.Slot] = Server.CurrentTime;
             if (AchievementsLive && IsP(e.Userid)) _rl.DefuseAborted = true;
             return HookResult.Continue;
         });

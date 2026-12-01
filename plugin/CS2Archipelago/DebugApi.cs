@@ -126,6 +126,7 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 plugin.StandIn = p.Slot;
                 s.CurrentScenario = a["scenario"]?.ToString() ?? "Classic";
                 plugin.ScenarioLive = true;
+                if (a["start"]?.GetValue<bool>() == true) { plugin.ScenarioLive = false; plugin.StartScenario(); }
                 return new JsonObject { ["stand_in"] = p.PlayerName, ["slot"] = p.Slot, ["scenario"] = s.CurrentScenario };
             }
             case "hp":              // a player's health (tests)
@@ -145,8 +146,36 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     Headshot = B("headshot"), Penetrated = B("penetrated") ? 1 : 0, Attackerinair = B("inair"), Noscope = B("noscope"),
                     Thrusmoke = B("smoke"), Attackerblind = B("blind"),
                 };
+                var times = (int?)a["count"]?.GetValue<double>() ?? 1;
                 ev.FireEvent(false);
-                return new JsonObject { ["fired"] = true };
+                for (var i = 1; i < times; i++)        // the same frame: "two kills with one bullet"
+                    new EventPlayerDeath(true) { Userid = ev.Userid, Attacker = ev.Attacker, Weapon = ev.Weapon }.FireEvent(false);
+                return new JsonObject { ["fired"] = times };
+            }
+            case "fakeevent":       // bomb and pickup events by a player (tests of the achievements)
+            {
+                var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(Arg("player"), StringComparison.OrdinalIgnoreCase));
+                switch (Arg("event"))
+                {
+                    case "bomb_planted": new EventBombPlanted(true) { Userid = p }.FireEvent(false); break;
+                    case "bomb_begindefuse": new EventBombBegindefuse(true) { Userid = p }.FireEvent(false); break;
+                    case "bomb_abortdefuse": new EventBombAbortdefuse(true) { Userid = p }.FireEvent(false); break;
+                    case "bomb_defused": new EventBombDefused(true) { Userid = p }.FireEvent(false); break;
+                    case "item_pickup": new EventItemPickup(true) { Userid = p, Item = Arg("item") }.FireEvent(false); break;
+                    default: throw new Exception("unknown event");
+                }
+                return new JsonObject { ["fired"] = Arg("event") };
+            }
+            case "pawn":            // a player's active weapon clip, move type, money, defusing (tests)
+            {
+                var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(Arg("player"), StringComparison.OrdinalIgnoreCase));
+                var pw = p.PlayerPawn.Value ?? throw new Exception("no pawn");
+                if (a["clip"] is { } c && pw.WeaponServices?.ActiveWeapon.Value is { } w) { w.Clip1 = (int)c.GetValue<double>(); Utilities.SetStateChanged(w, "CBasePlayerWeapon", "m_iClip1"); }
+                if (a["ladder"]?.GetValue<bool>() == true) pw.ActualMoveType = MoveType_t.MOVETYPE_LADDER;
+                if (a["ladder"]?.GetValue<bool>() == false) pw.ActualMoveType = MoveType_t.MOVETYPE_WALK;
+                if (a["defusing"] is { } d) pw.IsDefusing = d.GetValue<bool>();
+                if (a["money"] is { } m && p.InGameMoneyServices is { } ms) { ms.Account = (int)m.GetValue<double>(); Utilities.SetStateChanged(p, "CCSPlayerController", "m_pInGameMoneyServices"); }
+                return new JsonObject { ["player"] = p.PlayerName, ["active"] = pw.WeaponServices?.ActiveWeapon.Value?.DesignerName };
             }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));

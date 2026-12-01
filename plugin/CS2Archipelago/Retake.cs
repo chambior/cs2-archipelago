@@ -86,7 +86,7 @@ public partial class ApPlugin
 
     private void StartRetakeNow(bool resume)
     {
-        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        var me = Utilities.GetPlayers().FirstOrDefault(p => IsP(p));     // the player (or the test stand-in)
         if (me == null) return;
         LoadRetakeSpots();
         if (_rtSite == null || _rtSpots.Count == 0) { Announce($"pas de site enregistré sur {MapItemName}"); return; }

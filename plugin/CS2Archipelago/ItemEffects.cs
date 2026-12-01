@@ -17,6 +17,15 @@ public partial class ApPlugin
 
     internal static bool IsTrap(string item) => item.EndsWith(" Trap");
 
+    private static string TrapLabel(string item) => item switch
+    {
+        "Molotov Trap" => "tu brûles (molotov) !",
+        "Weapon Drop Trap" => "ton arme t'échappe !",
+        "Flashbang Trap" => "flash !",
+        "Two-Bullet Magazine Trap" => "plus que 2 balles dans le chargeur !",
+        _ => item,
+    };
+
     /// The effect of an item received (ReceiveItem), on the human player.
     internal void ApplyItemEffect(string item)
     {
@@ -88,6 +97,10 @@ public partial class ApPlugin
                 return;
         }
         if (!p.IsBot) p.PrintToCenter(IsTrap(item) ? $"PIÈGE : {item}" : item);
+        // in the chat and the log too: the center text alone went unnoticed (first real game)
+        var inHand = pawn.WeaponServices?.ActiveWeapon.Value;
+        Log($"effect {item} on {p.PlayerName}: hp {pawn.Health}, in hand {inHand?.DesignerName} ({inHand?.Clip1} in the clip)");
+        if (IsTrap(item)) p.PrintToChat($" {ChatColors.Red}[AP] PIÈGE{ChatColors.Default} : {TrapLabel(item)}");
     }
 
     /// The molotov at the feet: a molotov projectile made by the plugin does not burst (no think

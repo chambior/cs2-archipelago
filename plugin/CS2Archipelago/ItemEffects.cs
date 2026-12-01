@@ -8,7 +8,7 @@ namespace CS2Archipelago;
 ///   Fillers, for the living player in a scenario, lost otherwise (brief): Free Healthshot, Instant
 ///   Reload (magazines full), Free Grenades (HE, flash, smoke, molotov/incendiary), Free Defuse Kit
 ///   (CT), $300 (above the cap is lost).
-///   Traps, now if the player is alive, else at his next spawn: Molotov Trap (a molotov at his feet),
+///   Traps, now if the player is alive, else at his next spawn: Molotov Trap (burns him like standing in a molotov),
 ///   Weapon Drop Trap (the weapon in hand falls), Flashbang Trap (blinded as by a flash in the face),
 ///   Two-Bullet Magazine Trap (2 bullets left in the weapon in hand).
 public partial class ApPlugin
@@ -90,22 +90,20 @@ public partial class ApPlugin
         if (!p.IsBot) p.PrintToCenter(IsTrap(item) ? $"PIÈGE : {item}" : item);
     }
 
-    /// A molotov at the player's feet: the projectile, owned by the player (so the fire is "his"), live,
-    /// with its fuse at now; it is dropped from just above his feet and bursts on the ground.
+    /// The molotov at the feet: a molotov projectile made by the plugin does not burst (no think
+    /// function without the game's own Create, tested on a bot), and an "inferno" entity made by hand
+    /// goes out at once. So the trap is the fire's damage: 7 HP every half second for 3 s (about what
+    /// standing in a molotov costs before stepping out), deadly like a real one.
     private void MolotovAtFeet(CCSPlayerController p, CCSPlayerPawn pawn)
     {
-        if (pawn.AbsOrigin is not { } o) return;
-        var m = Utilities.CreateEntityByName<CMolotovProjectile>("molotov_projectile");
-        if (m == null) { Log("molotov trap: could not create the projectile"); return; }
-        m.TeamNum = p.TeamNum;
-        m.Thrower.Raw = pawn.EntityHandle.Raw;
-        m.OriginalThrower.Raw = pawn.EntityHandle.Raw;
-        m.OwnerEntity.Raw = pawn.EntityHandle.Raw;
-        m.DispatchSpawn();
-        m.Teleport(new Vector(o.X, o.Y, o.Z + 32), new QAngle(0, 0, 0), new Vector(0, 0, -400));
-        m.IsLive = true;
-        m.DetonateTime = Server.CurrentTime + 0.1f;
-        m.AcceptInput("InitializeSpawnFromWorld");
+        for (var i = 1; i <= 6; i++)
+            AddTimer(0.5f * i, () =>
+            {
+                if (p is not { IsValid: true, PawnIsAlive: true } || p.PlayerPawn.Value is not { } pw) return;
+                if (pw.Health <= 7) { pw.CommitSuicide(false, true); return; }
+                pw.Health -= 7;
+                Utilities.SetStateChanged(pw, "CBaseEntity", "m_iHealth");
+            });
     }
 
     private void RegisterItemEffects()

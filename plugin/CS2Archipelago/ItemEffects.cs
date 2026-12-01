@@ -90,18 +90,22 @@ public partial class ApPlugin
         if (!p.IsBot) p.PrintToCenter(IsTrap(item) ? $"PIÈGE : {item}" : item);
     }
 
-    /// A molotov thrown by nobody, a little above the player's feet, falling: it bursts at once.
+    /// A molotov at the player's feet: the projectile, owned by the player (so the fire is "his"), live,
+    /// with its fuse at now; it is dropped from just above his feet and bursts on the ground.
     private void MolotovAtFeet(CCSPlayerController p, CCSPlayerPawn pawn)
     {
         if (pawn.AbsOrigin is not { } o) return;
         var m = Utilities.CreateEntityByName<CMolotovProjectile>("molotov_projectile");
         if (m == null) { Log("molotov trap: could not create the projectile"); return; }
-        m.Teleport(new Vector(o.X, o.Y, o.Z + 20), new QAngle(0, 0, 0), new Vector(0, 0, -300));
-        m.TeamNum = p.TeamNum == (byte)CsTeam.Terrorist ? (byte)CsTeam.CounterTerrorist : (byte)CsTeam.Terrorist;
+        m.TeamNum = p.TeamNum;
+        m.Thrower.Raw = pawn.EntityHandle.Raw;
+        m.OriginalThrower.Raw = pawn.EntityHandle.Raw;
+        m.OwnerEntity.Raw = pawn.EntityHandle.Raw;
         m.DispatchSpawn();
-        // the molotov does not touch the ground before its fuse: detonate it ourselves
-        AddTimer(0.15f, () => { if (m.IsValid) m.AcceptInput("InitializeSpawnFromWorld"); });
-        AddTimer(0.2f, () => { if (m.IsValid) m.DetonateTime = Server.CurrentTime; });
+        m.Teleport(new Vector(o.X, o.Y, o.Z + 32), new QAngle(0, 0, 0), new Vector(0, 0, -400));
+        m.IsLive = true;
+        m.DetonateTime = Server.CurrentTime + 0.1f;
+        m.AcceptInput("InitializeSpawnFromWorld");
     }
 
     private void RegisterItemEffects()

@@ -13,7 +13,8 @@ public partial class ApPlugin
 {
     private const int SurvivalBots = 15, SurvivalKills = 25;
     private int SurvivalDeathCost => (int)Math.Clamp(SlotInt("survival_death_cost", 5), 0, SurvivalKills);   // YAML (chambior)
-    private int _svKills, _svWins;
+    private int _svWins;
+    private int _svKills { get => State.SurvivalKills; set { State.SurvivalKills = value; State.Save(); } }
     private bool _svOver;
 
     private bool SurvivalLive => ScenarioLive && State.CurrentScenario == "Survival";

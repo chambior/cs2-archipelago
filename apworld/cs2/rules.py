@@ -75,16 +75,14 @@ def set_rules(world: CS2World) -> None:
     ladder_maps = [m for m in maps if m in LADDER_MAPS]
     ladder = lambda s: any(has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS) for m in ladder_maps)
 
-    # rounds with enough enemies (chambior, first real seed: five headshots in a round against the 3
-    # bosses of Boss or the 4 bots of Retake cannot be done): 5+ = Classic, Defense, Survival;
-    # 4+ = those and Retake
+    # rounds with enough enemies coming at the player (chambior, first real seed: five headshots in a
+    # round against the 3 bosses of Boss cannot be done, and in Retake the 4 bots hide on another site):
+    # Classic, Defense, Survival
     five = any_map(lambda s, m: has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ("Defense", "Survival")))
-    four = any_map(lambda s, m: has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ("Retake", "Defense", "Survival")))
 
     misc_req: dict[str, Rule] = {
         "play": play,
         "five": five,
-        "four": four,
         "ladder": ladder,
         "win": win,
         "smoke": lambda s: play(s) and s.has("Smoke Grenade", p),

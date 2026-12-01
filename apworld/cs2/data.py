@@ -154,7 +154,7 @@ MISC_ACHIEVEMENTS: list[tuple[str, str, str]] = [
     ("Win Without Buying", "win", "win a round without buying anything during it"),
     ("Reach the Money Cap", "play", "reach the money cap"),
     ("Variety Hour", "variety", "kills with five different weapons in one round"),
-    ("Ballistic", "four", "four kills within fifteen seconds"),
+    ("Ballistic", "five", "four kills within fifteen seconds"),
     ("Counter-Counter-Terrorist", "t_bomb", "kill a CT while he defuses"),
     ("Magic Bullet", "play", "a kill with the last bullet of the magazine"),
     ("Ammo Conservation", "piercing", "two kills with one bullet"),

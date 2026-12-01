@@ -135,6 +135,19 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 if (p.PlayerPawn.Value is { } pw) { pw.Health = int.Parse(Arg("value")); Utilities.SetStateChanged(pw, "CBaseEntity", "m_iHealth"); }
                 return new JsonObject { ["player"] = p.PlayerName, ["alive"] = p.PawnIsAlive };
             }
+            case "fakekill":        // fires a player_death event with the given flags (tests of the achievements)
+            {
+                CCSPlayerController Who(string n) => Utilities.GetPlayers().First(x => x.PlayerName.Equals(n, StringComparison.OrdinalIgnoreCase));
+                bool B(string k) => a[k]?.GetValue<bool>() ?? false;
+                var ev = new EventPlayerDeath(true)
+                {
+                    Userid = Who(Arg("victim")), Attacker = Who(Arg("attacker")), Weapon = a["weapon"]?.ToString() ?? "ak47",
+                    Headshot = B("headshot"), Penetrated = B("penetrated") ? 1 : 0, Attackerinair = B("inair"), Noscope = B("noscope"),
+                    Thrusmoke = B("smoke"), Attackerblind = B("blind"),
+                };
+                ev.FireEvent(false);
+                return new JsonObject { ["fired"] = true };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

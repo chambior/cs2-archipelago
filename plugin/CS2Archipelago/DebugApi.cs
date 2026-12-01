@@ -116,6 +116,8 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
             case "reset":           // progress, money and arsenal back to the start (before a real game)
                 plugin.ResetState();
                 return new JsonObject { ["items"] = plugin.State.Items.Count };
+            case "retakespots":     // the Retake site and spots of the current map (tests)
+                return plugin.RetakeSpotsInfo();
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

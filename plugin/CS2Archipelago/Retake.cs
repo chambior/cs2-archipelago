@@ -59,6 +59,16 @@ public partial class ApPlugin
                 .OrderBy(s => D(s.Pos, b)));
     }
 
+    internal System.Text.Json.Nodes.JsonObject RetakeSpotsInfo()
+    {
+        LoadRetakeSpots();
+        return new System.Text.Json.Nodes.JsonObject
+        {
+            ["map"] = Server.MapName, ["site"] = _rtSite?.Site, ["spots"] = _rtSpots.Count,
+            ["bomb"] = _rtSite == null ? null : string.Join(" ", _rtSite.BombPos.Select(v => v.ToString("0"))),
+        };
+    }
+
     private void StartRetake(bool resume = false)
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });

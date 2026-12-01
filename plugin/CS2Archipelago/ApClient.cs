@@ -1,6 +1,7 @@
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Helpers;
+using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.Models;
 using CounterStrikeSharp.API;
@@ -49,6 +50,16 @@ internal sealed class ApClient(ApPlugin plugin)
             SlotData = ((LoginSuccessful)result).SlotData ?? new();
             plugin.Log($"connected to {server} as {slot}");
             plugin.Announce($"connecté à la room ({server}, slot {slot})");
+            // Death Link (YAML death_link): deaths go both ways
+            _deathLink = null;
+            if (SlotData.TryGetValue("death_link", out var dlv) && Convert.ToInt64(dlv) == 1)
+            {
+                _deathLink = session.CreateDeathLinkService();
+                _deathLink.OnDeathLinkReceived += link =>
+                    Server.NextFrame(() => plugin.OnDeathLink(link.Source, link.Cause));
+                _deathLink.EnableDeathLink();
+                plugin.Log("death link on");
+            }
             // the room replays the items now: the new ones were found while offline, with no message
             CatchingUpUntil = DateTime.UtcNow.AddSeconds(5);
             // locations done while offline go out now
@@ -62,6 +73,15 @@ internal sealed class ApClient(ApPlugin plugin)
             plugin.Announce($"erreur de connexion : {msg}");
         }
         finally { _gate.Release(); }
+    }
+
+    private Archipelago.MultiClient.Net.BounceFeatures.DeathLink.DeathLinkService? _deathLink;
+    public bool DeathLinkOn => _deathLink != null && Connected;
+
+    public void SendDeathLink(string cause)
+    {
+        try { _deathLink?.SendDeathLink(new Archipelago.MultiClient.Net.BounceFeatures.DeathLink.DeathLink(SlotName, cause)); }
+        catch (Exception e) { plugin.Log($"death link: {e.Message}"); }
     }
 
     public void Disconnect()

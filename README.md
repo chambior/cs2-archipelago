@@ -55,7 +55,9 @@ taken back at the next round. Arms Race is out of the economy.
   console: `css_ap_connect <host:port> <slot> [password]` (kept for the next starts;
   `css_ap_disconnect` forgets it). `css_ap_reset` before a new seed. The server holds one slot.
 - **In game**: `!ap` in the chat (W/S to move, F to choose): play (map, then scenario), buy, progress,
-  settings (starting pistol, allied bots). The chat says what was found, for whom, and what was received.
+  settings (starting pistol, allied bots, bot difficulty). `!apdifficulty [0-3]` sets the bot difficulty
+  for every scenario (0 easy … 3 expert, kept across seeds). The chat says what was found, for whom, and
+  what was received.
 
 ## Items with a price
 

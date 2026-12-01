@@ -58,6 +58,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterBoss();
         RegisterArmsRace();
         RegisterRetake();
+        RegisterAchievements();
         HookBuys();
         // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the
         // match ("ça reset au bout de 2/3 rounds": each deploy)

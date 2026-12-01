@@ -45,7 +45,7 @@ def requirement(zone: dict) -> dict:
         any_of = SCOPED
     # where it can happen on the map
     if cond.get("defuse"):
-        access = "ct_defuse"          # CT with a planted bomb: Classic, Retake or Boss
+        access = "ct_defuse"          # CT with a planted bomb: Classic or Retake
     elif zone.get("side") or zone.get("limit") or "within_s_of_round_live" in cond:
         access = "classic"            # a real round from the team's spawn
     elif cond.get("kills") or cond.get("die_in_zone"):
@@ -86,7 +86,7 @@ def main() -> None:
              "",
              'Achievements D (jumps, positions) and E (pro clips) recorded in game. "slot" is stable (ID).',
              'access: "map" (the map item), "classic" (Classic on that map), "play" (Classic or a round scenario',
-             'there), "ct_defuse" (Classic, Retake or Boss there); any_of / all_of: items."""',
+             'there), "ct_defuse" (Classic or Retake there); any_of / all_of: items."""',
              "", "MAP_ACHIEVEMENTS = ["]
     lines += [f"    {json.dumps(e, ensure_ascii=False)}," for e in entries]
     lines += ["]", ""]

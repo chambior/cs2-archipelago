@@ -66,9 +66,10 @@ def set_rules(world: CS2World) -> None:
     play = any_map(lambda s, m: has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS))
     win = any_map(lambda s, m: can_win_classic(s, m) or any(can_win(s, m, sc) for sc in ROUND_SCENARIOS))
     in_classic = any_map(has_classic)
-    ct_defuse = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Retake") or has_scenario(s, m, "Boss"))
+    # Boss has no bomb (chambior 2026-12-01): defusing needs Classic or Retake, planting needs Classic
+    ct_defuse = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Retake"))
     t_bomb = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Defense"))
-    t_plant = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Boss"))
+    t_plant = any_map(lambda s, m: has_classic(s, m))
     variety_weapons = [w.name for w in WEAPONS] + ["HE Grenade", "Molotov/Incendiary", ZEUS]
 
     ladder_maps = [m for m in maps if m in LADDER_MAPS]
@@ -109,7 +110,7 @@ def set_rules(world: CS2World) -> None:
         if kind == "play":
             return lambda s: has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS)
         if kind == "ct_defuse":
-            return lambda s: has_classic(s, m) or has_scenario(s, m, "Retake") or has_scenario(s, m, "Boss")
+            return lambda s: has_classic(s, m) or has_scenario(s, m, "Retake")
         return lambda s: True
 
     for a in MAP_ACHIEVEMENTS:

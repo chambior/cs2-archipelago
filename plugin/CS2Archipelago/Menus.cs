@@ -143,6 +143,7 @@ public partial class ApPlugin
         if (p.InGameMoneyServices is not { } money) return;
         if (money.Account < price) { p.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} pas assez d'argent ({money.Account} $ / {price} $)"); return; }
         SetMoney(p, money.Account - price);
+        NoteBought();
         p.GiveNamedItem(entity);
         p.PrintToChat($" {ChatColors.Green}[AP]{ChatColors.Default} acheté {entity.Replace("weapon_", "").Replace("item_", "")} ({price} $)");
     }

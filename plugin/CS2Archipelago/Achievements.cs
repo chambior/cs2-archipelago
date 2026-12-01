@@ -1,0 +1,131 @@
+using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Utils;
+
+namespace CS2Archipelago;
+
+/// Achievements C (rounds without dying) and F (misc), apworld data.py ROUNDS_WITHOUT_DYING and
+/// MISC_ACHIEVEMENTS. They count in every scenario but Prefire and Arms Race (rules.py ROUND_SCENARIOS
+/// + Classic). Names are the apworld's location names.
+public partial class ApPlugin
+{
+    private static readonly HashSet<string> RoundScenarios = ["Classic", "Retake", "Defense", "Survival", "Boss"];
+    private bool AchievementsLive => ScenarioLive && RoundScenarios.Contains(State.CurrentScenario);
+
+    // this round, for the human player
+    private sealed class RoundLog
+    {
+        public readonly List<(float At, int Tick, string Weapon, bool Head, bool Smoke, bool Blind, bool NoScope)> Kills = new();
+        public bool Bought, DefuseAborted, KillAfterAbort;
+        public int LastBuyTick = -1;
+        public readonly HashSet<string> PickedUp = new();      // weapons picked up (not bought) this round
+    }
+    private RoundLog _rl = new();
+    private int _roundsAlive;                                  // consecutive rounds survived (C)
+    private CounterStrikeSharp.API.Modules.Timers.Timer? _capTimer;
+
+    private static CCSPlayerController? Human() =>
+        Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+
+    internal void NoteBought() { _rl.Bought = true; _rl.LastBuyTick = Server.TickCount; }     // the plugin's menu (Menus.Buy)
+
+    private void RegisterAchievements()
+    {
+        RegisterEventHandler<EventRoundStart>((_, _) => { _rl = new RoundLog(); return HookResult.Continue; });
+        RegisterEventHandler<EventItemPurchase>((e, _) =>
+        {
+            if (e.Userid is { IsValid: true, IsBot: false }) NoteBought();
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventItemPickup>((e, _) =>
+        {
+            // a pickup that is not a purchase (a purchase fires a pickup too, in the same frame)
+            // only once the round is live: the gear given back at spawn (restore, take-back) is not taken from anyone
+            if (e.Userid is { IsValid: true, IsBot: false } && AchievementsLive && SinceLive is > 0.5f)
+            {
+                var item = e.Item;
+                var tick = Server.TickCount;
+                // a purchase fires a pickup in the same frame: that pickup is the purchase, not a weapon taken
+                Server.NextFrame(() => { if (_rl.LastBuyTick < tick) _rl.PickedUp.Add(item); });
+            }
+            return HookResult.Continue;
+        });
+        // C: rounds survived in a row
+        RegisterEventHandler<EventRoundEnd>((e, _) =>
+        {
+            if (!AchievementsLive || Human() is not { } me) return HookResult.Continue;
+            if (me.PawnIsAlive)
+            {
+                _roundsAlive++;
+                foreach (var n in new[] { 5, 10 })
+                    if (_roundsAlive >= n) Ap.Check($"{n} Rounds Without Dying");
+            }
+            // F: Win Without Buying
+            if (e.Winner == me.TeamNum && !_rl.Bought) Ap.Check("Win Without Buying");
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventPlayerDeath>((e, _) =>
+        {
+            if (!AchievementsLive) return HookResult.Continue;
+            var victim = e.Userid;
+            if (victim is { IsValid: true, IsBot: false }) _roundsAlive = 0;
+            if (e.Attacker is not { IsValid: true, IsBot: false } a || victim is not { IsValid: true } v || a.Slot == v.Slot
+                || (a.TeamNum == v.TeamNum && State.CurrentScenario != "Survival")) return HookResult.Continue;
+            var pawn = a.PlayerPawn.Value;
+            var now = Server.CurrentTime;
+            var weapon = e.Weapon;
+            _rl.Kills.Add((now, Server.TickCount, weapon, e.Headshot, e.Thrusmoke, e.Attackerblind, e.Noscope));
+            var k = _rl.Kills;
+            if (k.Count(x => x.Smoke) >= 2) Ap.Check("Double Kill Through Smoke");
+            if (k.Count(x => x.Blind) >= 2) Ap.Check("Double Kill While Blind");
+            if (k.Count(x => x.NoScope) >= 2) Ap.Check("No-Scope Double Kill");
+            if (k.Count(x => x.Head) >= 5) Ap.Check("Head Shred Redemption");
+            if (k.Select(x => Catalog.Normalize(x.Weapon)).Distinct().Count() >= 5) Ap.Check("Variety Hour");
+            if (k.Count(x => now - x.At <= 15) >= 4) Ap.Check("Ballistic");
+            if (k.Count(x => x.Tick == Server.TickCount && x.Weapon == weapon) >= 2 && IsGun(weapon)) Ap.Check("Ammo Conservation");
+            if (e.Penetrated > 0) Ap.Check("Wallbang");
+            if (e.Attackerinair) Ap.Check("Airborne Kill");
+            if (pawn != null && pawn.ActualMoveType == MoveType_t.MOVETYPE_LADDER) Ap.Check("Ladder Kill");
+            if (pawn != null && pawn.Health > 0 && pawn.Health < 25) Ap.Check("Dead Man Stalking");
+            // the last bullet of the magazine: the weapon in hand is empty after the shot
+            if (IsGun(weapon) && pawn?.WeaponServices?.ActiveWeapon.Value is { } w && w.Clip1 == 0) Ap.Check("Magic Bullet");
+            // a CT killed while he defuses
+            if (v.TeamNum == (byte)CsTeam.CounterTerrorist && a.TeamNum == (byte)CsTeam.Terrorist && v.PlayerPawn.Value is { IsDefusing: true })
+                Ap.Check("Counter-Counter-Terrorist");
+            if (_rl.PickedUp.Contains(weapon) || _rl.PickedUp.Contains("weapon_" + weapon)) Ap.Check("Friendly Firearms");
+            if (_rl.DefuseAborted) _rl.KillAfterAbort = true;
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventBombAbortdefuse>((e, _) =>
+        {
+            if (AchievementsLive && e.Userid is { IsValid: true, IsBot: false }) _rl.DefuseAborted = true;
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventBombDefused>((e, _) =>
+        {
+            if (!AchievementsLive || e.Userid is not { IsValid: true, IsBot: false }) return HookResult.Continue;
+            if (_rl.KillAfterAbort) Ap.Check("Defusus Interruptus");
+            var c4 = Utilities.FindAllEntitiesByDesignerName<CPlantedC4>("planted_c4").FirstOrDefault();
+            if (c4 != null && c4.C4Blow - Server.CurrentTime < 1f) Ap.Check("Last-Second Defuse");
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventBombPlanted>((e, _) =>
+        {
+            if (AchievementsLive && e.Userid is { IsValid: true, IsBot: false } && SinceLive is { } t && t <= 25)
+                Ap.Check("Short Fuse");
+            return HookResult.Continue;
+        });
+        // the money cap, looked at every 2 s
+        _capTimer = AddTimer(2f, () =>
+        {
+            if (AchievementsLive && Human()?.InGameMoneyServices is { } m && m.Account >= MaxMoney) Ap.Check("Reach the Money Cap");
+        }, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
+    }
+
+    private static bool IsGun(string weapon)
+    {
+        var w = weapon.StartsWith("weapon_") ? weapon : "weapon_" + weapon;
+        return Catalog.ByEntity.TryGetValue(Catalog.Normalize(w), out var e) && e.Slot is "primary" or "secondary"
+               || w is "weapon_hkp2000" or "weapon_usp_silencer_off" or "weapon_m4a1_silencer_off";
+    }
+}

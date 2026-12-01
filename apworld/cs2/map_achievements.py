@@ -2,7 +2,7 @@
 
 Achievements D (jumps, positions) and E (pro clips) recorded in game. "slot" is stable (ID).
 access: "map" (the map item), "classic" (Classic on that map), "play" (Classic or a round scenario
-there), "ct_defuse" (Classic, Retake or Boss there); any_of / all_of: items."""
+there), "ct_defuse" (Classic or Retake there); any_of / all_of: items."""
 
 MAP_ACHIEVEMENTS = [
     {"name": "Ancient - earlyMidUpperCT", "map": "Ancient", "zone": "earlyMidUpperCT", "type": "jump", "slot": 0, "access": "classic", "any_of": [], "all_of": [], "note": ""},

@@ -28,7 +28,9 @@ public partial class ApPlugin
             if (e.Userid is not { IsValid: true } p || !IsP(p)) return HookResult.Continue;
             if (_killedByLink) { _killedByLink = false; return HookResult.Continue; }      // no echo
             if (!Ap.DeathLinkOn || !ScenarioLive || !DeathLinkScenarios.Contains(State.CurrentScenario)) return HookResult.Continue;
-            var by = e.Attacker is { IsValid: true } a && a.Slot != p.Slot ? $"tué par {a.PlayerName} ({e.Weapon})" : "mort tout seul";
+            var by = e.Weapon == "planted_c4" ? "soufflé par la bombe"
+                : e.Attacker is { IsValid: true } a && a.Slot != p.Slot ? $"tué par {a.PlayerName} ({e.Weapon})"
+                : e.Weapon is "inferno" or "molotov" ? "brûlé vif" : "mort tout seul";
             Ap.SendDeathLink($"{p.PlayerName} : {by} sur {MapItemName}");
             return HookResult.Continue;
         });

@@ -121,6 +121,8 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
     /// Message to every human, from any thread.
     internal void Announce(string msg) => Server.NextFrame(() =>
     {
+        // also in the server log, without the chat colors (what the player was told)
+        Log("chat: " + System.Text.RegularExpressions.Regex.Replace(msg, @"[\x01-\x10]", ""));
         foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
             p.PrintToChat($" {ChatColors.Purple}[AP]{ChatColors.Default} {msg}");
     });

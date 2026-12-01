@@ -175,7 +175,9 @@ public partial class ApPlugin
     /// Never a warning or a kick for team damage (chambior: a player banned by accident from his own
     /// server). gungnir.cfg sets it at start, but the competitive config loaded with each map resets it.
     internal void NoTeamDamageKick() =>
-        Server.ExecuteCommand("mp_autokick 0; mp_td_dmgtowarn 100000; mp_td_dmgtokick 100000; mp_td_spawndmgthreshold 100000");
+        Server.ExecuteCommand("mp_autokick 0; mp_td_dmgtowarn 100000; mp_td_dmgtokick 100000; mp_td_spawndmgthreshold 100000; " +
+                              // no warmup ever (chambior): the competitive config of each map turns it back on
+                              "mp_warmup_pausetimer 0; mp_warmuptime 1; mp_warmup_end");   // 0 left an endless warmup after a match end
 
     /// The seed's economy (chambior, 2026-11-30): $800 at the very start of the seed (GameState),
     /// a flat $1200 per round lost, nothing for a win, a plant or a defuse: the rest is kill rewards.

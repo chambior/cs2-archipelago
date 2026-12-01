@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
 
 namespace CS2Archipelago;
 

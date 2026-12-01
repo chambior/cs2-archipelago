@@ -555,6 +555,10 @@
       "bot_spawn_every_s": 3,
       "bots": 10,
       "bomb_timer_s": 50
+    },
+    "retake": {
+      "site": "B",
+      "note": "chambior 2026-12-01: B on Overpass (the defense site A would be odd)"
     }
   }
 }

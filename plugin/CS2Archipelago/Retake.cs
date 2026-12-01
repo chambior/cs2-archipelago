@@ -26,6 +26,27 @@ public partial class ApPlugin
     {
         _rtSpots = new();
         _rtSite = LoadDefense();
+        // another site than the Defense one (scenarios.retake.site in the map file; Overpass: B, chambior):
+        // the game's bombsite center, and the map's deathmatch spawns around it (spots on the floor)
+        var want = MapDoc(Server.MapName)?["scenarios"]?["retake"]?["site"]?.ToString();
+        if (want != null && (_rtSite == null || want != _rtSite.Site))
+        {
+            var res = Utilities.FindAllEntitiesByDesignerName<CCSPlayerResource>("cs_player_manager").FirstOrDefault();
+            var c = want == "B" ? res?.BombsiteCenterB : res?.BombsiteCenterA;
+            if (c == null) { Log("retake: no bombsite center"); _rtSite = null; return; }
+            float[] center = [c.X, c.Y, c.Z];
+            static float D2(float[] p, float[] q) => MathF.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
+            var dm = Utilities.FindAllEntitiesByDesignerName<CBaseEntity>("info_deathmatch_spawn")
+                .Where(e => e.AbsOrigin != null).Select(e => (Pos: new[] { e.AbsOrigin!.X, e.AbsOrigin.Y, e.AbsOrigin.Z }, Yaw: e.AbsRotation?.Y ?? 0f))
+                .Where(s => D2(s.Pos, center) < 1000 && Math.Abs(s.Pos[2] - center[2]) < 250)
+                .OrderBy(s => D2(s.Pos, center)).ToList();
+            if (dm.Count == 0) { Log($"retake: no spot around site {want}"); _rtSite = null; return; }
+            _rtSpots = dm.Take(8).ToList();
+            var bomb = dm[0].Pos;
+            _rtSite = new DefenseSetup(want, RetakeTimer, 0, 0, bomb, [0, 0, 0], bomb, []);
+            Log($"retake: site {want}, center {center[0]:0} {center[1]:0} {center[2]:0}, {dm.Count} spots around");
+            return;
+        }
         if (_rtSite == null) return;
         var b = _rtSite.BombPos;
         static float D(float[] p, float[] q) => MathF.Sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));

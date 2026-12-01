@@ -16,6 +16,10 @@ public class ApConfig : BasePluginConfig
     [JsonPropertyName("Password")] public string Password { get; set; } = "";
     /// Connect on load when Server and Slot are set.
     [JsonPropertyName("AutoConnect")] public bool AutoConnect { get; set; } = true;
+    /// A file written by the host of the room (gungnir: games/archipelago/bin/apctl, at hosting):
+    /// {"server", "slot", "password", "seed"}. Followed every 10 s: a new seed starts the state from
+    /// zero and the plugin joins that room. Empty: off (css_ap_connect only).
+    [JsonPropertyName("HandoffFile")] public string HandoffFile { get; set; } = "";
     /// Cheat interface for development (give items, complete locations…). Off by default:
     /// the repository is public and the server may be.
     [JsonPropertyName("DebugApi")] public DebugApiConfig DebugApi { get; set; } = new();
@@ -62,6 +66,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterItemEffects();
         RegisterDeathLink();
         RegisterZoneMarkers();
+        RegisterHandoff();
         HookBuys();
         // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the
         // match ("ça reset au bout de 2/3 rounds": each deploy)

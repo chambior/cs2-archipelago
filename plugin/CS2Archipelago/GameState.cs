@@ -18,7 +18,8 @@ internal sealed class GameState
     public string CurrentMap { get; set; } = "";
     public string CurrentScenario { get; set; } = "";
     public int SurvivalKills { get; set; }
-    public int RoundsAlive { get; set; }                     // rounds survived in a row (C), kept through a reload                  // kept through a plugin reload (deploy)
+    public int RoundsAlive { get; set; }
+    public string Seed { get; set; } = "";                   // the seed this state belongs to (hand-off file)                     // rounds survived in a row (C), kept through a reload                  // kept through a plugin reload (deploy)
 
     private string _path = "";
 

@@ -60,7 +60,10 @@ public partial class ApPlugin
         foreach (var b in foes.Skip(enemies).Concat(friends.Skip(allies))) { Server.ExecuteCommand($"bot_kick \"{b.PlayerName}\""); moved++; }
         var add = Math.Max(0, enemies - foes.Count);
         var addOwn = Math.Max(0, allies - friends.Count);
-        var cmds = new List<string> { "bot_quota_mode normal" };
+        // bots the quota manager adds by itself join the enemy side (with "any" they joined the smaller
+        // team, the player's: 3 allies and 1 enemy in Retake, first real seed); allies come from bot_add_<side>
+        // (only without allies: the quota manager kicks the bots that do not fit bot_join_team, NOTES.md)
+        var cmds = new List<string> { "bot_quota_mode normal", $"bot_join_team {(allies > 0 ? "any" : other == CsTeam.Terrorist ? "t" : "ct")}" };
         for (var i = 0; i < add; i++) cmds.Add(other == CsTeam.Terrorist ? "bot_add_t" : "bot_add_ct");
         for (var i = 0; i < addOwn; i++) cmds.Add(mine == CsTeam.Terrorist ? "bot_add_t" : "bot_add_ct");
         // the quota last: each bot_add raises it by one (an allied bot received made 2 allies, first real game)
@@ -123,7 +126,7 @@ public partial class ApPlugin
     {
         var enemy = playerTeam == CsTeam.Terrorist ? "ct" : "t";
         var own = playerTeam == CsTeam.Terrorist ? "t" : "ct";
-        var cmds = new List<string> { "bot_kick", "bot_quota_mode normal", "bot_join_team any", "bot_difficulty 3", "bot_quota 0" };
+        var cmds = new List<string> { "bot_kick", "bot_quota_mode normal", $"bot_join_team {(allies > 0 ? "any" : enemy)}", "bot_difficulty 3", "bot_quota 0" };
         for (var i = 0; i < enemies; i++) cmds.Add($"bot_add_{enemy}");
         for (var i = 0; i < allies; i++) cmds.Add($"bot_add_{own}");
         Server.ExecuteCommand(string.Join("; ", cmds));

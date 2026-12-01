@@ -199,6 +199,9 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 if (a["money"] is { } m && p.InGameMoneyServices is { } ms) { ms.Account = (int)m.GetValue<double>(); Utilities.SetStateChanged(p, "CCSPlayerController", "m_pInGameMoneyServices"); }
                 return new JsonObject { ["player"] = p.PlayerName, ["active"] = pw.WeaponServices?.ActiveWeapon.Value?.DesignerName };
             }
+            case "uncheck":         // forget a location locally (the room keeps it done): to try it again (tests)
+                s.Checked.Remove(Arg("location")); s.Save();
+                return new JsonObject { ["checked"] = s.Checked.Count };
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

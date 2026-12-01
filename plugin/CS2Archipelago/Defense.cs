@@ -18,6 +18,7 @@ public partial class ApPlugin
         float[] PlayerPos, float[] PlayerAng, float[] BombPos, List<(float[] Pos, float[] Ang)> Spawns);
 
     private DefenseSetup? _def;
+    private float _pluginPlantUntil;
     private CounterStrikeSharp.API.Modules.Timers.Timer? _defBots;
     private int _defNext, _defWins;
     private bool _defOver;
@@ -151,6 +152,9 @@ public partial class ApPlugin
         c4.DispatchSpawn();
         if (Utilities.GetGameRules() is { } rules) rules.BombPlanted = true;
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        // the plugin's own plant: no achievement for it (in the player's name, it gave him a false Short
+        // Fuse in Retake, first real seed 2026-12-01)
+        _pluginPlantUntil = Server.CurrentTime + 1;
         new EventBombPlanted(true) { Userid = me, Site = c4.BombSite }.FireEvent(false);
     }
 

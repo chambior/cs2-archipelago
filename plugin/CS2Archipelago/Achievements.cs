@@ -141,7 +141,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventBombPlanted>((e, _) =>
         {
-            if (AchievementsLive && IsP(e.Userid) && SinceLive is { } t && t <= 25)
+            if (AchievementsLive && IsP(e.Userid) && Server.CurrentTime >= _pluginPlantUntil && SinceLive is { } t && t <= 25)
                 Ap.Check("Short Fuse");
             return HookResult.Continue;
         });

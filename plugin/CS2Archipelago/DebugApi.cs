@@ -162,6 +162,17 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 foreach (var v in victims) new EventPlayerDeath(true) { Userid = v, Attacker = att, Weapon = a["weapon"]?.ToString() ?? "awp" }.FireEvent(false);
                 return new JsonObject { ["fired"] = 2 };
             }
+            case "c4":              // the planted bomb: blow it this many seconds after the defuse in progress ends (tests)
+            {
+                var c4 = Utilities.FindAllEntitiesByDesignerName<CPlantedC4>("planted_c4").FirstOrDefault() ?? throw new Exception("no planted bomb");
+                if (a["after_defuse"] is { } d)
+                {
+                    if (!c4.BeingDefused) throw new Exception("nobody is defusing");
+                    c4.C4Blow = c4.DefuseCountDown + (float)d.GetValue<double>();
+                    Utilities.SetStateChanged(c4, "CPlantedC4", "m_flC4Blow");
+                }
+                return new JsonObject { ["defusing"] = c4.BeingDefused, ["blow_in"] = c4.C4Blow - Server.CurrentTime, ["defused_in"] = c4.DefuseCountDown - Server.CurrentTime };
+            }
             case "fakeevent":       // bomb and pickup events by a player (tests of the achievements)
             {
                 var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(Arg("player"), StringComparison.OrdinalIgnoreCase));

@@ -96,7 +96,8 @@ public partial class ApPlugin
             if (pawn != null && pawn.ActualMoveType == MoveType_t.MOVETYPE_LADDER) Ap.Check("Ladder Kill");
             if (pawn != null && pawn.Health > 0 && pawn.Health < 25) Ap.Check("Dead Man Stalking");
             // the last bullet of the magazine: the weapon in hand is empty after the shot
-            if (IsGun(weapon) && pawn?.WeaponServices?.ActiveWeapon.Value is { } w && w.Clip1 == 0) Ap.Check("Magic Bullet");
+            if (IsGun(weapon) && pawn?.WeaponServices?.ActiveWeapon.Value is { } w && w.Clip1 == 0
+                && Catalog.Normalize(EntityOf(w)) == Catalog.Normalize("weapon_" + weapon)) Ap.Check("Magic Bullet");
             // a CT killed while he defuses
             if (v.TeamNum == (byte)CsTeam.CounterTerrorist && a.TeamNum == (byte)CsTeam.Terrorist && v.PlayerPawn.Value is { IsDefusing: true })
                 Ap.Check("Counter-Counter-Terrorist");

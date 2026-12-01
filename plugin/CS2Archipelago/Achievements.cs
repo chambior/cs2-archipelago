@@ -18,6 +18,7 @@ public partial class ApPlugin
         public readonly List<(float At, int Tick, string Weapon, bool Head, bool Smoke, bool Blind, bool NoScope)> Kills = new();
         public bool Bought, DefuseAborted, KillAfterAbort;
         public int LastBuyTick = -1;
+        public bool Died;          // the player died this round (his pawn may still say alive at the round end)
         public readonly HashSet<string> PickedUp = new();      // weapons picked up (not bought) this round
     }
     private RoundLog _rl = new();
@@ -70,7 +71,7 @@ public partial class ApPlugin
             // not a round played: a restart, or bots kicked when a scenario starts (a false Win Without
             // Buying when chambior went from Boss to Classic, first real game, 2026-12-01)
             if (Server.CurrentTime < RoundEndsIgnoredUntil || e.Reason == 16) return HookResult.Continue;
-            if (me.PawnIsAlive)
+            if (me.PawnIsAlive && !_rl.Died)
             {
                 _roundsAlive++;
                 me.PrintToChat($" {ChatColors.Green}[AP]{ChatColors.Default} série : {_roundsAlive} round(s) sans mourir");
@@ -87,6 +88,7 @@ public partial class ApPlugin
             var victim = e.Userid;
             if (IsP(victim))
             {
+                _rl.Died = true;
                 if (_roundsAlive > 0) victim!.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} série perdue ({_roundsAlive} round(s) sans mourir)");
                 _roundsAlive = 0;
             }

@@ -10,7 +10,7 @@ public partial class ApPlugin
 {
     private readonly Dictionary<int, int> _killsThisRound = new();
 
-    internal void ReceiveItem(int index, string name, string from)
+    internal void ReceiveItem(int index, string name, string from, bool fromRoom = false)
     {
         if (index < State.ItemIndex) return;          // already applied (reconnection replays everything)
         State.Items.Add(name);
@@ -18,7 +18,9 @@ public partial class ApPlugin
         State.Save();
         // live items are announced from the room's message (ApClient.OnMessage), with the finder and
         // the location; only the replay after a connection (items found while offline) is announced here
-        if (DateTime.UtcNow < Ap.CatchingUpUntil)
+        if (fromRoom && DateTime.UtcNow >= Ap.CatchingUpUntil)
+            Announce($"reçu {ChatColors.Purple}{name}{ChatColors.Default} (de la room)");
+        else if (DateTime.UtcNow < Ap.CatchingUpUntil)
             Announce($"reçu pendant ton absence : {ChatColors.Purple}{name}{ChatColors.Default}{(from == Ap.SlotName ? "" : $" (de {ChatColors.Yellow}{from}{ChatColors.Default})")}");
         UpdateProhibited();
         ApplyMoneyCap();

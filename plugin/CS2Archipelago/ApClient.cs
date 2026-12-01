@@ -153,7 +153,9 @@ internal sealed class ApClient(ApPlugin plugin)
             var item = helper.DequeueItem();
             var name = item.ItemName ?? $"#{item.ItemId}";
             var from = item.Player?.Name ?? "?";
-            Server.NextFrame(() => plugin.ReceiveItem(index, name, from));
+            // slot 0 is the room itself (server console, !getitem…): no ItemSend message comes for it
+            var fromRoom = item.Player == null || item.Player.Slot == 0;
+            Server.NextFrame(() => plugin.ReceiveItem(index, name, from, fromRoom));
         }
     }
 }

@@ -65,7 +65,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterAchievements();
         RegisterItemEffects();
         RegisterDeathLink();
-        RegisterZoneMarkers();
+        RegisterZoneMarkers(hotReload);
         RegisterHandoff();
         HookBuys();
         // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the

@@ -81,12 +81,14 @@ public partial class ApPlugin
         }
     }
 
-    private void RegisterZoneMarkers()
+    private void RegisterZoneMarkers(bool hotReload)
     {
         // the map change removes every entity: only forget them
         RegisterListener<Listeners.OnMapStart>(_ => _markers.Clear());
         AddTimer(1f, RefreshMarkers, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
         // beams left by the previous plugin instance (hot reload) are not ours any more
-        foreach (var b in Utilities.FindAllEntitiesByDesignerName<CBeam>("beam")) b.Remove();
+        // only on a hot reload: at the server start the entity system does not exist yet (the plugin
+        // failed to load, 2026-12-01)
+        if (hotReload) foreach (var b in Utilities.FindAllEntitiesByDesignerName<CBeam>("beam")) b.Remove();
     }
 }

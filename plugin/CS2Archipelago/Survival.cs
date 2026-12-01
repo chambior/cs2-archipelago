@@ -70,7 +70,9 @@ public partial class ApPlugin
             });
     }
 
-    private void StartSurvival(bool resume = false)
+    private void StartSurvival(bool resume = false) => EnsureDeathmatchSpawns(() => StartSurvivalNow(resume));
+
+    private void StartSurvivalNow(bool resume)
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;

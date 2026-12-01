@@ -61,9 +61,20 @@ public partial class ApPlugin
         if (_rtSpots.Count == 0) _rtSpots.Add((bomb, 0));
     }
 
+    /// The deathmatch spawns are made by the game the first time mp_randomspawn is on (none before,
+    /// tested on Vertigo: 0, then 33 a second after, still there once it is off again).
+    internal void EnsureDeathmatchSpawns(Action then)
+    {
+        if (Utilities.FindAllEntitiesByDesignerName<CBaseEntity>("info_deathmatch_spawn").Any()) { then(); return; }
+        var was = CounterStrikeSharp.API.Modules.Cvars.ConVar.Find("mp_randomspawn")?.GetPrimitiveValue<int>() ?? 0;
+        Server.ExecuteCommand("mp_randomspawn 1");
+        AddTimer(2f, () => { Server.ExecuteCommand($"mp_randomspawn {was}"); then(); });
+    }
+
     internal System.Text.Json.Nodes.JsonObject RetakeSpotsInfo()
     {
         LoadRetakeSpots();
+        EnsureDeathmatchSpawns(LoadRetakeSpots);      // ask again 2 s later when the map had none
         return new System.Text.Json.Nodes.JsonObject
         {
             ["map"] = Server.MapName, ["site"] = _rtSite?.Site, ["spots"] = _rtSpots.Count,
@@ -71,7 +82,9 @@ public partial class ApPlugin
         };
     }
 
-    private void StartRetake(bool resume = false)
+    private void StartRetake(bool resume = false) => EnsureDeathmatchSpawns(() => StartRetakeNow(resume));
+
+    private void StartRetakeNow(bool resume)
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;

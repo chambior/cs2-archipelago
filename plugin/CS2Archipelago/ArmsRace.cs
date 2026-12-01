@@ -28,7 +28,9 @@ public partial class ApPlugin
     /// The seed's economy is set aside during Arms Race (Economy.cs handlers return early).
     private bool EconomyPaused => ArmsRaceLive;
 
-    private void StartArmsRace(bool resume = false)
+    private void StartArmsRace(bool resume = false) => EnsureDeathmatchSpawns(() => StartArmsRaceNow(resume));
+
+    private void StartArmsRaceNow(bool resume)
     {
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;

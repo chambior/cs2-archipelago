@@ -146,8 +146,8 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     Headshot = B("headshot"), Penetrated = B("penetrated") ? 1 : 0, Attackerinair = B("inair"), Noscope = B("noscope"),
                     Thrusmoke = B("smoke"), Attackerblind = B("blind"),
                 };
-                // one at a time: two in the same frame crashed the server (test of 2026-12-01), so did a fake
-                // bomb_defused (the game handles it too): never on a server with players
+                // only on living players, one at a time: a fake kill of a dead player crashed the server (tests of
+                // 2026-12-01), so did a fake bomb_defused (the game handles it too): never on a server with players
                 ev.FireEvent(false);
                 return new JsonObject { ["fired"] = 1 };
             }

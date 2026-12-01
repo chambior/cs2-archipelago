@@ -173,6 +173,13 @@ public partial class ApPlugin
 
     private void RegisterScenarios()
     {
+        // never the team menu during a scenario (chambior: the match end sent him to it): put back at once
+        AddTimer(1f, () =>
+        {
+            if (!ScenarioLive) return;
+            foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false } && p.TeamNum < (byte)CsTeam.Terrorist))
+                PlaceReturningPlayer(p);
+        }, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
         // a reconnection during a scenario: put back on his side (the team menu is blocked)
         RegisterEventHandler<EventPlayerConnectFull>((e, _) =>
         {

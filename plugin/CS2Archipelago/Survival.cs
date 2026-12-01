@@ -165,10 +165,12 @@ public partial class ApPlugin
             {
                 // a death costs 5 kills, it does not start over (chambior: 25 without dying is too hard);
                 // the player respawns like the bots
-                // no new round (chambior: not needed now that the guns on the ground go away)
+                // and a fresh round (chambior), the count kept
                 _svKills = Math.Max(0, _svKills - SurvivalDeathCost);
-                Announce($"mort : -{SurvivalDeathCost} kills ({_svKills}/{SurvivalKills})");
+                _svOver = true;
+                Announce($"mort : -{SurvivalDeathCost} kills ({_svKills}/{SurvivalKills}), nouveau round");
                 ShowSurvivalCount();
+                Utilities.GetGameRules()?.TerminateRound(2f, RoundEndReason.CTsWin);
                 return HookResult.Continue;
             }
             if (e.Attacker is not { IsValid: true, IsBot: false } || e.Userid is not { IsValid: true }) return HookResult.Continue;

@@ -86,6 +86,14 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 s.Items.Add(Arg("item")); s.Save(); plugin.UpdateProhibited();
                 plugin.Announce($"[debug] reçu {Arg("item")}");
                 return new JsonObject { ["count"] = s.Count(Arg("item")) };
+            case "effect":          // a filler / trap effect on a player by name (a bot: tests without chambior)
+            {
+                var who = Arg("player");
+                var p = Utilities.GetPlayers().FirstOrDefault(x => x is { IsValid: true } && x.PlayerName.Equals(who, StringComparison.OrdinalIgnoreCase))
+                        ?? throw new Exception($"no player {who}");
+                plugin.ApplyEffect(p, Arg("item"));
+                return new JsonObject { ["player"] = p.PlayerName, ["alive"] = p.PawnIsAlive };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

@@ -22,6 +22,7 @@ public partial class ApPlugin
             Announce($"reçu pendant ton absence : {ChatColors.Purple}{name}{ChatColors.Default}{(from == Ap.SlotName ? "" : $" (de {ChatColors.Yellow}{from}{ChatColors.Default})")}");
         UpdateProhibited();
         ApplyMoneyCap();
+        ApplyItemEffect(name);
         ApplyDefaultPistol();
     }
 

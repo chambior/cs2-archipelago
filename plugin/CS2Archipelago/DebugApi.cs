@@ -128,6 +128,13 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 plugin.ScenarioLive = true;
                 return new JsonObject { ["stand_in"] = p.PlayerName, ["slot"] = p.Slot, ["scenario"] = s.CurrentScenario };
             }
+            case "hp":              // a player's health (tests)
+            {
+                var who = Arg("player");
+                var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(who, StringComparison.OrdinalIgnoreCase));
+                if (p.PlayerPawn.Value is { } pw) { pw.Health = int.Parse(Arg("value")); Utilities.SetStateChanged(pw, "CBaseEntity", "m_iHealth"); }
+                return new JsonObject { ["player"] = p.PlayerName, ["alive"] = p.PawnIsAlive };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

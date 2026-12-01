@@ -100,6 +100,18 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 var n = Utilities.GetAllEntities().Count(e => e.DesignerName == name);
                 return new JsonObject { ["name"] = name, ["count"] = n };
             }
+            case "spawnat":         // creates an entity by designer name at a player's feet, DispatchSpawn, optional input (tests)
+            {
+                var who = Arg("player");
+                var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(who, StringComparison.OrdinalIgnoreCase));
+                var o = p.PlayerPawn.Value!.AbsOrigin!;
+                var ent = Utilities.CreateEntityByName<CBaseEntity>(Arg("name")) ?? throw new Exception("not created");
+                ent.Teleport(new CounterStrikeSharp.API.Modules.Utils.Vector(o.X, o.Y, o.Z + 2), new CounterStrikeSharp.API.Modules.Utils.QAngle(0, 0, 0), new CounterStrikeSharp.API.Modules.Utils.Vector(0, 0, 0));
+                ent.TeamNum = (byte)(p.TeamNum == 2 ? 3 : 2);
+                ent.DispatchSpawn();
+                if (a["input"]?.ToString() is { Length: > 0 } inp) ent.AcceptInput(inp);
+                return new JsonObject { ["index"] = ent.Index };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

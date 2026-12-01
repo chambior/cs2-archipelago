@@ -127,6 +127,9 @@ public partial class ApPlugin
             if (_rl.KillAfterAbort) Ap.Check("Defusus Interruptus");
             var c4 = Utilities.FindAllEntitiesByDesignerName<CPlantedC4>("planted_c4").FirstOrDefault();
             if (c4 != null && c4.C4Blow - Server.CurrentTime < 1f) Ap.Check("Last-Second Defuse");
+            // how close it was, on screen, under 5 s (chambior: a defuse at 1.14 s looked like the last second)
+            if (c4 != null && c4.C4Blow - Server.CurrentTime is var left and < 5f && e.Userid is { IsValid: true } who)
+                who.PrintToCenter($"Défuse à {left:0.00} s de l'explosion" + (left < 1f ? " : Last-Second Defuse !" : " (il faut moins de 1 s)"));
             return HookResult.Continue;
         });
         RegisterEventHandler<EventBombPlanted>((e, _) =>

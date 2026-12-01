@@ -76,6 +76,7 @@ public partial class ApPlugin
             if (p is not { IsValid: true, PawnIsAlive: true }) return;
             p.GiveNamedItem("weapon_knife");
             if (Ladder[level] != "weapon_knife") p.GiveNamedItem(Ladder[level]);
+            p.GiveNamedItem(Catalog.KevlarHelmet);      // RemoveWeapons takes the armor too (lost at each level up)
             AddTimer(0.1f, () => { if (p.IsValid) p.ExecuteClientCommandFromServer(Ladder[level] == "weapon_knife" ? "slot3" : "slot1"); });
         });
     }
@@ -87,9 +88,8 @@ public partial class ApPlugin
             if (!ArmsRaceLive || e.Userid is not { IsValid: true } p) return HookResult.Continue;
             if (_svSpawns.Count == 0) LoadSurvivalSpawns();
             PlaceSurvivor(p);
+            // with kevlar + helmet for everyone (mp_free_armor does nothing outside the native mode, chambior)
             AddTimer(0.4f, () => GiveLevel(p));
-            // kevlar + helmet for everyone (mp_free_armor does nothing outside the native mode, chambior)
-            AddTimer(0.7f, () => { if (p is { IsValid: true, PawnIsAlive: true }) p.GiveNamedItem(Catalog.KevlarHelmet); });
             if (!p.IsBot) AddTimer(0.5f, () => { if (p.IsValid) p.PrintToCenter($"niveau {_ar.GetValueOrDefault(p.Slot).Level + 1}/{Ladder.Length} : {LevelName(_ar.GetValueOrDefault(p.Slot).Level)}"); });
             return HookResult.Continue;
         });

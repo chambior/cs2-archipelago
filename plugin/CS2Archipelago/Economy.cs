@@ -57,6 +57,14 @@ public partial class ApPlugin
                 _restorePending = true;
                 Log($"halftime: money ({State.Money} $) and arsenal given back");
             }
+            // any other restart of the match (mp_swapteams, mp_restartgame from the console): the game
+            // resets money and weapons too (chambior back to $800 after a team swap)
+            if (rules != null && rules.TotalRoundsPlayed == 0 && _lastRoundsPlayed > 0 && !rules.WarmupPeriod && !_restorePending)
+            {
+                _restorePending = true;
+                Log($"match restarted: money ({State.Money} $) and arsenal given back");
+            }
+            _lastRoundsPlayed = rules?.TotalRoundsPlayed ?? 0;
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
@@ -148,6 +156,7 @@ public partial class ApPlugin
         _restoreNotBefore = Server.CurrentTime + delay;      // a spawn before the restart (team change) must not use it
     }
     private float _restoreNotBefore;
+    private int _lastRoundsPlayed;
 
     internal void ApplyMoneyCap() => Server.ExecuteCommand($"mp_maxmoney {MaxMoney}");
 

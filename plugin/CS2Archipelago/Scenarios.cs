@@ -71,7 +71,7 @@ public partial class ApPlugin
     internal void StartDefaultScenario()
     {
         var map = MapItemName;
-        foreach (var sc in new[] { "Classic", "Prefire", "Defense", "Survival" })
+        foreach (var sc in new[] { "Classic", "Prefire", "Defense", "Survival", "Boss" })
             if (State.Has(map) && ScenarioUnlocked(map, sc))
             {
                 State.CurrentMap = Server.MapName;
@@ -92,6 +92,7 @@ public partial class ApPlugin
             case "Prefire": StartPrefire(); break;
             case "Defense": StartDefense(); break;
             case "Survival": StartSurvival(); break;
+            case "Boss": StartBoss(); break;
             default:
                 Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
                 break;
@@ -179,12 +180,12 @@ public partial class ApPlugin
         // no money of their own: they would buy on top of the gear the plugin gives them
         RegisterEventHandler<EventRoundPrestart>((_, _) =>
         {
-            if (ScenarioLive && State.CurrentScenario is "Classic") { BalanceBots(5, AlliedBots); ZeroBotMoney(); }
+            if (BombRoundsLive) { BalanceBots(EnemyBots, AlliedBots); ZeroBotMoney(); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
-            if (ScenarioLive && State.CurrentScenario is "Classic") { ZeroBotMoney(); AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
+            if (BombRoundsLive) { ZeroBotMoney(); AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>

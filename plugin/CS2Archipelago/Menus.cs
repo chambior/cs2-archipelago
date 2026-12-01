@@ -23,6 +23,38 @@ public partial class ApPlugin
     [CommandHelper(whoCanExecute: CommandUsage.CLIENT_ONLY)]
     public void CmdShop(CCSPlayerController? p, CommandInfo _) { if (p is { IsValid: true }) BuyMenu(p, null).Display(p, 0); }
 
+    [ConsoleCommand("css_apdifficulty", "Bot difficulty in every scenario: 0 easy, 1 normal, 2 hard, 3 expert")]
+    [CommandHelper(whoCanExecute: CommandUsage.CLIENT_AND_SERVER)]
+    public void CmdDifficulty(CCSPlayerController? p, CommandInfo info)
+    {
+        if (info.ArgCount > 1 && int.TryParse(info.GetArg(1), out var d) && d is >= 0 and <= 3) SetDifficulty(d);
+        else if (p is { IsValid: true }) DifficultyMenu(null).Display(p, 0);
+        else info.ReplyToCommand($"bot difficulty {State.BotDifficulty} (0 to 3)");
+    }
+
+    internal static readonly string[] DifficultyNames = ["faciles", "normaux", "difficiles", "experts"];
+    internal string DifficultyName => DifficultyNames[Math.Clamp(State.BotDifficulty, 0, 3)];
+
+    /// Bot difficulty for every scenario (chambior): saved, applied at once and at each scenario start.
+    private void SetDifficulty(int d)
+    {
+        State.BotDifficulty = d;
+        State.Save();
+        Server.ExecuteCommand($"bot_difficulty {d}");
+        Announce($"bots {DifficultyNames[d]} (difficulté {d}/3), dès maintenant et dans tous les scénarios");
+    }
+
+    private WasdMenu DifficultyMenu(WasdMenu? parent)
+    {
+        var m = Menu("Difficulté des bots", parent);
+        for (var i = 0; i <= 3; i++)
+        {
+            var d = i;
+            m.AddItem($"{DifficultyNames[d]}{(State.BotDifficulty == d ? " (choisi)" : "")}", (p, _) => SetDifficulty(d));
+        }
+        return m;
+    }
+
     [ConsoleCommand("css_pistol", "Choose the free starting pistol")]
     [CommandHelper(whoCanExecute: CommandUsage.CLIENT_ONLY)]
     public void CmdPistol(CCSPlayerController? p, CommandInfo _) { if (p is { IsValid: true }) PistolMenu(null).Display(p, 0); }
@@ -171,6 +203,7 @@ public partial class ApPlugin
     {
         var m = Menu("Réglages", parent);
         m.AddItem("Pistolet de départ", (p, _) => PistolMenu(m).Display(p, 0));
+        m.AddItem($"Difficulté des bots : {DifficultyName}", (p, _) => DifficultyMenu(m).Display(p, 0));
         m.AddItem(State.AlliesEnabled ? "Bots alliés : activés" : "Bots alliés : désactivés", (p, _) =>
         {
             State.AlliesEnabled = !State.AlliesEnabled;

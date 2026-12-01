@@ -45,7 +45,7 @@ public partial class ApPlugin
             "mp_warmuptime 0", "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 2", "mp_free_armor 2",
             "mp_death_drop_gun 0", "mp_death_drop_grenade 0", "mp_death_drop_defuser 0", "mp_death_drop_taser 0",
             "mp_death_drop_healthshot 0", "mp_t_default_secondary \"\"", "mp_ct_default_secondary \"\"",
-            "bot_stop 0", "bot_dont_shoot 0", "bot_difficulty 3"));
+            "bot_stop 0", "bot_dont_shoot 0", $"bot_difficulty {State.BotDifficulty}"));
         NoTeamDamageKick();
         ScenarioLive = true;
         if (resume) return;

@@ -14,7 +14,8 @@ internal sealed class GameState
     public int ArmorValue { get; set; }
     public bool Helmet { get; set; }
     public string StartPistol { get; set; } = "weapon_hkp2000";
-    public bool AlliesEnabled { get; set; } = true;          // toggled in the menu (brief 4.5)
+    public bool AlliesEnabled { get; set; } = true;
+    public int BotDifficulty { get; set; } = 3;              // 0 easy, 1 normal, 2 hard, 3 expert (!apdifficulty)          // toggled in the menu (brief 4.5)
     public string CurrentMap { get; set; } = "";
     public string CurrentScenario { get; set; } = "";
     public int SurvivalKills { get; set; }
@@ -29,7 +30,8 @@ internal sealed class GameState
     /// A new seed: everything back to the start, same file.
     public GameState Fresh()
     {
-        var s = new GameState { _path = _path };
+        // the player's settings stay: bot difficulty, allies on or off, starting pistol choice
+        var s = new GameState { _path = _path, BotDifficulty = BotDifficulty, AlliesEnabled = AlliesEnabled };
         s.Save();
         return s;
     }

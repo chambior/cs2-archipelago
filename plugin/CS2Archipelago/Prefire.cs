@@ -66,7 +66,7 @@ public partial class ApPlugin
             "mp_freezetime 5", "mp_buy_anywhere 1", "mp_buytime 9999", "mp_roundtime 60", "mp_roundtime_defuse 60",
             "mp_give_player_c4 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_warmuptime 0",
             "mp_limitteams 0", "mp_autoteambalance 0", "sv_infinite_ammo 0", "mp_round_restart_delay 3",
-            "bot_stop 0", "bot_dont_shoot 0", "bot_difficulty 3", "bot_defer_to_human_items 1"));
+            "bot_stop 0", "bot_dont_shoot 0", $"bot_difficulty {State.BotDifficulty}", "bot_defer_to_human_items 1"));
         NoTeamDamageKick();
         ApplyEconomyCvars();
         ScenarioLive = true;

@@ -97,7 +97,7 @@ public partial class ApPlugin
             "mp_buy_anywhere 0", "mp_buytime 20", "mp_freezetime 10", "mp_roundtime 1.92", "mp_roundtime_defuse 1.92",
             $"mp_c4timer {RetakeTimer}", "mp_ignore_round_win_conditions 0", "mp_give_player_c4 0", "mp_limitteams 0",
             "mp_autoteambalance 0", "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_overtime_enable 0",
-            "mp_warmuptime 0", "mp_round_restart_delay 5", "bot_stop 0", "bot_dont_shoot 0", "bot_difficulty 3"));
+            "mp_warmuptime 0", "mp_round_restart_delay 5", "bot_stop 0", "bot_dont_shoot 0", $"bot_difficulty {State.BotDifficulty}"));
         NoTeamDamageKick();
         ApplyEconomyCvars();
         ScenarioLive = true;

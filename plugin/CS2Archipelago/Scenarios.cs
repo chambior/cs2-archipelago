@@ -121,12 +121,12 @@ public partial class ApPlugin
     /// Number of allied bots: one per Allied Bot item (max 4), unless switched off in the menu or in the YAML.
     internal int AlliedBots => State.AlliesEnabled && SlotInt("allied_bots", 1) == 1 ? Math.Min(4, State.Count("Allied Bot")) : 0;
 
-    /// Bots: kicked, then `enemies` on the enemy team and `allies` on the player's, expert.
+    /// Bots: kicked, then `enemies` on the enemy team and `allies` on the player's, at the chosen difficulty.
     private void SetupBots(CsTeam playerTeam, int enemies, int allies)
     {
         var enemy = playerTeam == CsTeam.Terrorist ? "ct" : "t";
         var own = playerTeam == CsTeam.Terrorist ? "t" : "ct";
-        var cmds = new List<string> { "bot_kick", "bot_quota_mode normal", $"bot_join_team {(allies > 0 ? "any" : enemy)}", "bot_difficulty 3", "bot_quota 0" };
+        var cmds = new List<string> { "bot_kick", "bot_quota_mode normal", $"bot_join_team {(allies > 0 ? "any" : enemy)}", $"bot_difficulty {State.BotDifficulty}", "bot_quota 0" };
         for (var i = 0; i < enemies; i++) cmds.Add($"bot_add_{enemy}");
         for (var i = 0; i < allies; i++) cmds.Add($"bot_add_{own}");
         Server.ExecuteCommand(string.Join("; ", cmds));
@@ -157,7 +157,7 @@ public partial class ApPlugin
         SetupBots(team, 5, AlliedBots);
         ScenarioLive = true;
         _teamsToEnforce = (team, 5, AlliedBots);
-        Announce($"Classique sur {MapItemName} : tu commences {(team == CsTeam.Terrorist ? "T" : "CT")}, MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
+        Announce($"Classique sur {MapItemName} : tu commences {(team == CsTeam.Terrorist ? "T" : "CT")}, MR{mr}, 5 bots {DifficultyName}, {AlliedBots} allié(s). Égalité = perdu.");
         ExpectRestart(3);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
     }
@@ -292,7 +292,7 @@ public partial class ApPlugin
     /// grenades, a kit for CTs; what is left stays as money.
     private void EquipBots()
     {
-        Server.ExecuteCommand("bot_difficulty 3");
+        Server.ExecuteCommand($"bot_difficulty {State.BotDifficulty}");
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         foreach (var b in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: true, PawnIsAlive: true }))
             // enemies $6000, allied bots $3000 (chambior)

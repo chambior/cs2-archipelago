@@ -19,7 +19,10 @@ internal sealed class GameState
     public string CurrentScenario { get; set; } = "";
     public int SurvivalKills { get; set; }
     public int RoundsAlive { get; set; }
-    public string Seed { get; set; } = "";                   // the seed this state belongs to (hand-off file)                     // rounds survived in a row (C), kept through a reload                  // kept through a plugin reload (deploy)
+    public string Seed { get; set; } = "";
+    /// The next spawn gives the saved money and arsenal back (map change, restart, halftime). Kept in the
+    /// state: a hot reload in the middle of a restart lost it, and the player was back to $800.
+    public bool RestorePending { get; set; } = true;                   // the seed this state belongs to (hand-off file)                     // rounds survived in a row (C), kept through a reload                  // kept through a plugin reload (deploy)
 
     private string _path = "";
 

@@ -18,7 +18,8 @@ public partial class ApPlugin
 {
     private const string MoneyCap = "Money Cap Increase", KillBonus = "Kill Bonus",
         Armor = "Progressive Armor", Kit = "Progressive Defuse Kit";
-    private bool _restorePending = true;       // after a map change or a restart: give the saved arsenal back
+    // after a map change or a restart: give the saved money and arsenal back (in the state: survives a reload)
+    private bool _restorePending { get => State.RestorePending; set { if (State.RestorePending == value) return; State.RestorePending = value; State.Save(); } }
 
     internal int MaxMoney => 10000 + 2000 * State.Count(MoneyCap);
     internal int ArmorLevel => State.Count(Armor);

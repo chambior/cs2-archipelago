@@ -73,7 +73,6 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         if (hotReload && State.CurrentScenario != "" && Server.MapName == State.CurrentMap)
         {
             ScenarioLive = true;
-            _restorePending = false;
             if (State.CurrentScenario == "Prefire") StartPrefire(resume: true);
             if (State.CurrentScenario == "Defense") StartDefense(resume: true);
             if (State.CurrentScenario == "Survival") StartSurvival(resume: true);

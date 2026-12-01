@@ -111,6 +111,19 @@ public partial class ApPlugin
     /// standing in a molotov costs before stepping out), deadly like a real one.
     private void MolotovAtFeet(CCSPlayerController p, CCSPlayerPawn pawn)
     {
+        // what it looks like: the game's own molotov burst and ground fire, as particles (chambior saw no fire)
+        if (pawn.AbsOrigin is { } o)
+            foreach (var fx in new[] { "particles/inferno_fx/explosion_molotov_air.vpcf", "particles/inferno_fx/incendiary_groundfire.vpcf" })
+            {
+                var ps = Utilities.CreateEntityByName<CParticleSystem>("info_particle_system");
+                if (ps == null) continue;
+                ps.EffectName = fx;
+                ps.StartActive = true;
+                ps.Teleport(new Vector(o.X, o.Y, o.Z + 2), new QAngle(0, 0, 0), new Vector(0, 0, 0));
+                ps.DispatchSpawn();
+                ps.AcceptInput("Start");
+                AddTimer(3.5f, () => { if (ps.IsValid) ps.AcceptInput("Kill"); });
+            }
         for (var i = 1; i <= 6; i++)
             AddTimer(0.5f * i, () =>
             {

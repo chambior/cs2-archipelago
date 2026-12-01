@@ -152,7 +152,22 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
 
     [ConsoleCommand("css_ap_disconnect", "Leave the Archipelago room")]
     [CommandHelper(whoCanExecute: CommandUsage.SERVER_ONLY)]
-    public void CmdDisconnect(CCSPlayerController? _, CommandInfo info) { Ap.Disconnect(); info.ReplyToCommand("disconnected"); }
+    public void CmdDisconnect(CCSPlayerController? _, CommandInfo info)
+    {
+        Ap.Disconnect();
+        // forgotten too: no automatic reconnection to that room at the next start
+        Config.Server = Config.Slot = Config.Password = "";
+        SaveConfig();
+        info.ReplyToCommand("disconnected, room forgotten");
+    }
+
+    [ConsoleCommand("css_ap_reset", "Progress, money and arsenal back to the start (a new seed)")]
+    [CommandHelper(whoCanExecute: CommandUsage.SERVER_ONLY)]
+    public void CmdReset(CCSPlayerController? _, CommandInfo info)
+    {
+        ResetState();
+        info.ReplyToCommand("state reset");
+    }
 
     /// Writes the current config back (the connection settings), in CounterStrikeSharp's config file.
     private void SaveConfig()

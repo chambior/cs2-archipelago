@@ -71,7 +71,7 @@ public partial class ApPlugin
     internal void StartDefaultScenario()
     {
         var map = MapItemName;
-        foreach (var sc in new[] { "Classic", "Prefire", "Defense", "Survival", "Boss" })
+        foreach (var sc in new[] { "Classic", "Prefire", "Defense", "Survival", "Boss", "Arms Race" })
             if (State.Has(map) && ScenarioUnlocked(map, sc))
             {
                 State.CurrentMap = Server.MapName;
@@ -86,6 +86,7 @@ public partial class ApPlugin
     internal void StartScenario()
     {
         if (State.CurrentScenario != "Survival") LeaveSurvivalSettings();
+        if (State.CurrentScenario != "Arms Race") LeaveArmsRaceSettings();
         switch (State.CurrentScenario)
         {
             case "Classic": StartClassic(); break;
@@ -93,6 +94,7 @@ public partial class ApPlugin
             case "Defense": StartDefense(); break;
             case "Survival": StartSurvival(); break;
             case "Boss": StartBoss(); break;
+            case "Arms Race": StartArmsRace(); break;
             default:
                 Announce($"scénario {State.CurrentScenario} : pas encore codé, la map est prête");
                 break;

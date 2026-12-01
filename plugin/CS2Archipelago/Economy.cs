@@ -61,6 +61,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
+            if (EconomyPaused) return HookResult.Continue;
             ApplyMoneyCap();
             ApplyDefaultPistol();
             // the money is saved here, once the round's payouts (loss bonus, win, kills) are in: saved at
@@ -77,7 +78,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
         {
-            if (e.Userid is { IsValid: true, IsBot: false } p)
+            if (e.Userid is { IsValid: true, IsBot: false } p && !EconomyPaused)
                 AddTimer(0.2f, () => OnHumanSpawn(p));
             return HookResult.Continue;
         });
@@ -92,6 +93,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventPlayerDeath>((e, _) =>
         {
+            if (EconomyPaused) return HookResult.Continue;      // Arms Race: deaths cost nothing (brief 4.4)
             if (e.Attacker is { IsValid: true, IsBot: false } a && e.Userid is { IsValid: true } v && a.TeamNum != v.TeamNum
                 && State.Count(KillBonus) > 0)
                 AddMoney(a, 100 * State.Count(KillBonus));
@@ -107,6 +109,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventRoundEnd>((e, _) =>
         {
+            if (EconomyPaused) return HookResult.Continue;
             var humans = Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }).ToList();
             foreach (var p in humans) Snapshot(p, takeBackPickups: true);
             var before = humans.ToDictionary(p => p.Slot, p => p.InGameMoneyServices?.Account ?? 0);
@@ -130,6 +133,7 @@ public partial class ApPlugin
         });
         RegisterListener<Listeners.OnMapEnd>(() =>
         {
+            if (EconomyPaused) return;
             foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                 Snapshot(p, takeBackPickups: false);
         });
@@ -173,6 +177,7 @@ public partial class ApPlugin
 
     internal void ApplyDefaultPistol()
     {
+        if (EconomyPaused) { Server.ExecuteCommand("mp_t_default_secondary \"\"; mp_ct_default_secondary \"\""); return; }
         // the game resolves a default pistol through the player's own loadout (weapon_hkp2000 gave
         // chambior his USP-S as CT), so only a chosen Glock / USP-S is left to the game; the P2000 is
         // given by the plugin at spawn (OnHumanSpawn)

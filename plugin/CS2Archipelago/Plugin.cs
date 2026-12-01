@@ -56,6 +56,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
         RegisterDefense();
         RegisterSurvival();
         RegisterBoss();
+        RegisterArmsRace();
         HookBuys();
         // a hot reload (deploy) keeps the scenario being played: before, the next spawn restarted the
         // match ("ça reset au bout de 2/3 rounds": each deploy)
@@ -67,6 +68,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
             if (State.CurrentScenario == "Defense") StartDefense(resume: true);
             if (State.CurrentScenario == "Survival") StartSurvival(resume: true);
             if (State.CurrentScenario == "Boss") StartBoss(resume: true);
+            if (State.CurrentScenario == "Arms Race") StartArmsRace(resume: true);
         }
         if (Config.DebugApi.Enabled)
         {

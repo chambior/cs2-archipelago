@@ -75,7 +75,7 @@ public partial class ApPlugin
             // the money is saved here, once the round's payouts (loss bonus, win, kills) are in: saved at
             // the round end it missed them, and a restore then wiped the loss bonus (chambior respawned broke)
             // never the warmup's money (the game gives $10000 or so), never right after a restart
-            if (!_restorePending && Utilities.GetGameRules() is { WarmupPeriod: false })
+            if (!_restorePending && Server.CurrentTime >= RoundEndsIgnoredUntil && Utilities.GetGameRules() is { WarmupPeriod: false })
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                     if (p.InGameMoneyServices is { } m) State.Money = m.Account;
             State.Save();
@@ -118,6 +118,9 @@ public partial class ApPlugin
         RegisterEventHandler<EventRoundEnd>((e, _) =>
         {
             if (EconomyPaused) return HookResult.Continue;
+            // a round end of the plugin's own doing (a scenario starting: bots kicked, restart) saves nothing:
+            // relaunching Classic a few times in a row put chambior back to $800 (first real game)
+            if (Server.CurrentTime < RoundEndsIgnoredUntil || e.Reason == 16) return HookResult.Continue;
             var humans = Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }).ToList();
             foreach (var p in humans) Snapshot(p, takeBackPickups: true);
             var before = humans.ToDictionary(p => p.Slot, p => p.InGameMoneyServices?.Account ?? 0);

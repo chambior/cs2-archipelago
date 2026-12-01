@@ -9,6 +9,7 @@ namespace CS2Archipelago;
 public partial class ApPlugin
 {
     private string _handoffSeen = "";
+    private float _handoffTriedAt = -1000;
 
     private void RegisterHandoff()
     {
@@ -24,7 +25,10 @@ public partial class ApPlugin
         catch (FileNotFoundException) { return; }              // no room with a CS2 slot hosted
         catch (DirectoryNotFoundException) { return; }
         catch (Exception e) { Log($"hand-off: {e.Message}"); return; }
-        if (text == _handoffSeen) return;
+        // the same room: nothing to do if connected, else a new try every 30 s (the AP server was still
+        // restarting at the first one)
+        if (text == _handoffSeen && (Ap.Connected || Server.CurrentTime - _handoffTriedAt < 30)) return;
+        _handoffTriedAt = Server.CurrentTime;
         JsonNode? j;
         try { j = JsonNode.Parse(text); } catch { return; }
         var server = j?["server"]?.ToString() ?? "";

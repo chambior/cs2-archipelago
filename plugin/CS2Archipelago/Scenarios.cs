@@ -174,12 +174,43 @@ public partial class ApPlugin
         Log($"{p.PlayerName} back in the scenario, on the {side} side");
     }
 
+    /// Set by a map change towards the chosen map: its scenario starts once the player is back in.
+    private bool _startOnArrival, _humanInGame;
+
     private void RegisterScenarios()
     {
+        // a map change ends the scenario of the old map. Before, ScenarioLive stayed true: on the new map
+        // the player was "put back" in a scenario never started (spectator, a frozen bot per side), his
+        // money and arsenal given back at that spawn and then overwritten by the game's $800 at the next
+        // round start; relaunching from the menu then gave back $800 and nothing (chambior, 2026-12-01).
+        // A Boss "won" at once on arrival came from the same stale flag.
+        RegisterListener<Listeners.OnMapStart>(map =>
+        {
+            ScenarioLive = false;
+            _humanInGame = false;
+            _startOnArrival = State.CurrentScenario != "" && map == State.CurrentMap;
+        });
+        // the client reconnects at a map change: in the game again once fully loaded on the new map
+        RegisterEventHandler<EventPlayerConnectFull>((e, _) =>
+        {
+            if (e.Userid is { IsValid: true, IsBot: false }) _humanInGame = true;
+            return HookResult.Continue;
+        });
         // never the team menu during a scenario (chambior: the match end sent him to it): put back at once
         AddTimer(1f, () =>
         {
-            if (!ScenarioLive) return;
+            if (!ScenarioLive)
+            {
+                // arrived on the chosen map: its scenario starts (side, bots, restart, money and arsenal
+                // given back after the restart) as soon as the player is fully in the game
+                if (_startOnArrival && _humanInGame)
+                {
+                    _startOnArrival = false;
+                    Log($"arrived on {Server.MapName}: {State.CurrentScenario} starts (money {State.Money} $, arsenal {string.Join(" ", State.Arsenal)})");
+                    StartScenario();
+                }
+                return;
+            }
             foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false } && p.TeamNum < (byte)CsTeam.Terrorist))
                 PlaceReturningPlayer(p);
         }, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);

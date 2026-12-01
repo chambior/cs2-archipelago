@@ -148,6 +148,7 @@ public partial class ApPlugin
             if (EconomyPaused) return;
             foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false }))
                 Snapshot(p, takeBackPickups: false);
+            Log($"map end: kept {State.Money} $, {string.Join(" ", State.Arsenal)}");
         });
     }
 
@@ -333,6 +334,7 @@ public partial class ApPlugin
         {
             // a map change or a restart: money and arsenal as they were
             _restorePending = false;
+            Log($"given back to {p.PlayerName}: {State.Money} $, {string.Join(" ", State.Arsenal)}{(State.ArmorValue > 0 ? State.Helmet ? " kevlar+helmet" : " kevlar" : "")}");
             SetMoney(p, State.Money);
             // only what is missing is added: never RemoveWeapons here, it destroyed the bomb the game had
             // just given (the client kept a ghost bomb: shown, not selectable, not plantable)

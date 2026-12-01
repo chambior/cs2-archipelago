@@ -62,6 +62,9 @@ public partial class ApPlugin
         RegisterEventHandler<EventRoundEnd>((e, _) =>
         {
             if (!AchievementsLive || Human() is not { } me) return HookResult.Continue;
+            // not a round played: a restart, or bots kicked when a scenario starts (a false Win Without
+            // Buying when chambior went from Boss to Classic, first real game, 2026-12-01)
+            if (Server.CurrentTime < RoundEndsIgnoredUntil || e.Reason == 16) return HookResult.Continue;
             if (me.PawnIsAlive)
             {
                 _roundsAlive++;

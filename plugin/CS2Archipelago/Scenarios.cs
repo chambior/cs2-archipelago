@@ -36,6 +36,7 @@ public partial class ApPlugin
         if (changed)
         {
             Log("teams fixed after the restart");
+            RoundEndsIgnoredUntil = Server.CurrentTime + 5;
             ExpectRestart(1);
             Server.ExecuteCommand("mp_restartgame 1");     // everyone respawns on the right side
         }
@@ -83,8 +84,13 @@ public partial class ApPlugin
         Announce("aucun scénario jouable ici : !ap pour choisir une map et un scénario débloqués");
     }
 
+    /// Until then, a round end is the plugin's doing (bots kicked, game restarted when a scenario
+    /// starts: the side left alone "wins"), not a round played: the achievements ignore it.
+    internal float RoundEndsIgnoredUntil;
+
     internal void StartScenario()
     {
+        RoundEndsIgnoredUntil = Server.CurrentTime + 8;
         if (State.CurrentScenario != "Survival") LeaveSurvivalSettings();
         if (State.CurrentScenario != "Arms Race") LeaveArmsRaceSettings();
         switch (State.CurrentScenario)

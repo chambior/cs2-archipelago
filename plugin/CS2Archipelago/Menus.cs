@@ -164,9 +164,17 @@ public partial class ApPlugin
             var entity = e.Entity == "weapon_molotov" && viewer.TeamNum == (byte)CsTeam.CounterTerrorist ? "weapon_incgrenade" : e.Entity;
             var price = Price(e);
             var label = price < e.Price ? $"{e.Item} — {price} $ (-20 %)" : $"{e.Item} — {price} $";
+            if (MultikillToDo(e.Item)) label += " !";      // its multi-kill not done yet (chambior)
             m.AddItem(label, (p, _) => Buy(p, entity, price));
         }
         return m;
+    }
+
+    /// The weapon's "<item> Multi-kill" location is in the seed and not done yet.
+    private bool MultikillToDo(string item)
+    {
+        var loc = $"{item} Multi-kill";
+        return !State.Checked.Contains(loc) && (!Ap.Connected || Ap.LocationId(loc) > 0);
     }
 
     private void Buy(CCSPlayerController p, string entity, int price)

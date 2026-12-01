@@ -185,7 +185,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>
         {
-            if (BombRoundsLive) { ZeroBotMoney(); AddTimer(1f, EquipBots); AddTimer(1.5f, BombToPlayer); }
+            if (BombRoundsLive) { ZeroBotMoney(); AddTimer(1f, EquipBots); if (State.CurrentScenario == "Classic") AddTimer(1.5f, BombToPlayer); }
             return HookResult.Continue;
         });
         RegisterEventHandler<EventRoundStart>((_, _) =>

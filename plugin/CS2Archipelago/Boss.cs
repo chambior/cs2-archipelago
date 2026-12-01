@@ -4,8 +4,8 @@ using CounterStrikeSharp.API.Modules.Utils;
 
 namespace CS2Archipelago;
 
-/// Boss (brief 4.4): bomb rounds with the normal round rules, against enemy bots with 500 HP; the
-/// player is T with the bomb, allied bots with him (brief 4.5). A round won = a win (Wins Required
+/// Boss (brief 4.4): rounds against enemy bots with 500 HP, no bomb (chambior: the player has to
+/// fight; time out = lost); the player is T, allied bots with him (brief 4.5). A round won = a win (Wins Required
 /// times for the victory location, then a new run); a round lost is just the next round.
 /// It runs on the Classic machinery (bots rebalanced and equipped for $6000 each round, the bomb
 /// handed to the player), with no halftime and no match end.
@@ -28,7 +28,7 @@ public partial class ApPlugin
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "sv_infinite_ammo 0", "mp_respawn_on_death_t 0", "mp_respawn_on_death_ct 0",
             "mp_buy_anywhere 0", "mp_buytime 20", "mp_freezetime 15", "mp_roundtime 1.92", "mp_roundtime_defuse 1.92",
-            "mp_ignore_round_win_conditions 0", "mp_give_player_c4 1", "mp_limitteams 0", "mp_autoteambalance 0",
+            "mp_ignore_round_win_conditions 0", "mp_give_player_c4 0", "mp_limitteams 0", "mp_autoteambalance 0",
             "mp_maxrounds 99", "mp_halftime 0", "mp_match_can_clinch 0", "mp_overtime_enable 0",
             "mp_match_end_restart 0", "mp_match_end_changelevel 0", "mp_warmuptime 0", "mp_round_restart_delay 5"));
         NoTeamDamageKick();
@@ -37,7 +37,7 @@ public partial class ApPlugin
         if (resume) return;
         SetupBots(CsTeam.Terrorist, BossBots, AlliedBots);
         _teamsToEnforce = (CsTeam.Terrorist, BossBots, AlliedBots);
-        Announce($"Boss sur {MapItemName} : {BossBots} bots CT à {BossHealth} PV, {AlliedBots} allié(s), rounds de bombe normaux. " +
+        Announce($"Boss sur {MapItemName} : {BossBots} bots CT à {BossHealth} PV, {AlliedBots} allié(s), sans bombe : il faut tous les éliminer. " +
                  $"{WinsRequired} round(s) gagné(s) pour réussir.");
         ExpectRestart(3);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");

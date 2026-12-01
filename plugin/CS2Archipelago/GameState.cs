@@ -17,7 +17,8 @@ internal sealed class GameState
     public bool AlliesEnabled { get; set; } = true;          // toggled in the menu (brief 4.5)
     public string CurrentMap { get; set; } = "";
     public string CurrentScenario { get; set; } = "";
-    public int SurvivalKills { get; set; }                  // kept through a plugin reload (deploy)
+    public int SurvivalKills { get; set; }
+    public int RoundsAlive { get; set; }                     // rounds survived in a row (C), kept through a reload                  // kept through a plugin reload (deploy)
 
     private string _path = "";
 

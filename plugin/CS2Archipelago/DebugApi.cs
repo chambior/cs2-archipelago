@@ -202,6 +202,9 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
             case "uncheck":         // forget a location locally (the room keeps it done): to try it again (tests)
                 s.Checked.Remove(Arg("location")); s.Save();
                 return new JsonObject { ["checked"] = s.Checked.Count };
+            case "streak":          // rounds survived in a row (to give back a streak a reload lost)
+                s.RoundsAlive = int.Parse(Arg("value")); s.Save();
+                return new JsonObject { ["streak"] = s.RoundsAlive };
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

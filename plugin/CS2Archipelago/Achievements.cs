@@ -25,7 +25,7 @@ public partial class ApPlugin
     // defuse aborted by the game, maybe before the death event, and his pawn no longer says IsDefusing
     private readonly HashSet<int> _defusersNow = new();
     private readonly Dictionary<int, float> _defuseCutAt = new();
-    private int _roundsAlive;                                  // consecutive rounds survived (C)
+    private int _roundsAlive { get => State.RoundsAlive; set { State.RoundsAlive = value; State.Save(); } }   // C
     private CounterStrikeSharp.API.Modules.Timers.Timer? _capTimer;
 
     /// Tests without the player (debug API "stand_in"): this bot counts as the player for the
@@ -73,6 +73,7 @@ public partial class ApPlugin
             if (me.PawnIsAlive)
             {
                 _roundsAlive++;
+                me.PrintToChat($" {ChatColors.Green}[AP]{ChatColors.Default} série : {_roundsAlive} round(s) sans mourir");
                 foreach (var n in new[] { 5, 10 })
                     if (_roundsAlive >= n) Ap.Check($"{n} Rounds Without Dying");
             }
@@ -84,7 +85,11 @@ public partial class ApPlugin
         {
             if (!AchievementsLive) return HookResult.Continue;
             var victim = e.Userid;
-            if (IsP(victim)) _roundsAlive = 0;
+            if (IsP(victim))
+            {
+                if (_roundsAlive > 0) victim!.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} série perdue ({_roundsAlive} round(s) sans mourir)");
+                _roundsAlive = 0;
+            }
             if (e.Attacker is not { IsValid: true } a || !IsP(a) || victim is not { IsValid: true } v || a.Slot == v.Slot
                 || (a.TeamNum == v.TeamNum && State.CurrentScenario != "Survival")) return HookResult.Continue;
             var pawn = a.PlayerPawn.Value;

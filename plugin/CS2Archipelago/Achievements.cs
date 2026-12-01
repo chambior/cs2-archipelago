@@ -24,8 +24,13 @@ public partial class ApPlugin
     private int _roundsAlive;                                  // consecutive rounds survived (C)
     private CounterStrikeSharp.API.Modules.Timers.Timer? _capTimer;
 
-    private static CCSPlayerController? Human() =>
-        Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+    /// Tests without the player (debug API "stand_in"): this bot counts as the player for the
+    /// achievements C and F, the Death Link and the traps. -1 = off (always, in a real game).
+    internal int StandIn = -1;
+    internal bool IsP(CCSPlayerController? x) => x is { IsValid: true } && (!x.IsBot || x.Slot == StandIn);
+
+    private CCSPlayerController? Human() =>
+        Utilities.GetPlayers().FirstOrDefault(p => IsP(p));
 
     internal void NoteBought() { _rl.Bought = true; _rl.LastBuyTick = Server.TickCount; }     // the plugin's menu (Menus.Buy)
 
@@ -34,14 +39,14 @@ public partial class ApPlugin
         RegisterEventHandler<EventRoundStart>((_, _) => { _rl = new RoundLog(); return HookResult.Continue; });
         RegisterEventHandler<EventItemPurchase>((e, _) =>
         {
-            if (e.Userid is { IsValid: true, IsBot: false }) NoteBought();
+            if (IsP(e.Userid)) NoteBought();
             return HookResult.Continue;
         });
         RegisterEventHandler<EventItemPickup>((e, _) =>
         {
             // a pickup that is not a purchase (a purchase fires a pickup too, in the same frame)
             // only once the round is live: the gear given back at spawn (restore, take-back) is not taken from anyone
-            if (e.Userid is { IsValid: true, IsBot: false } && AchievementsLive && SinceLive is > 0.5f)
+            if (IsP(e.Userid) && AchievementsLive && SinceLive is > 0.5f)
             {
                 var item = e.Item;
                 var tick = Server.TickCount;
@@ -68,8 +73,8 @@ public partial class ApPlugin
         {
             if (!AchievementsLive) return HookResult.Continue;
             var victim = e.Userid;
-            if (victim is { IsValid: true, IsBot: false }) _roundsAlive = 0;
-            if (e.Attacker is not { IsValid: true, IsBot: false } a || victim is not { IsValid: true } v || a.Slot == v.Slot
+            if (IsP(victim)) _roundsAlive = 0;
+            if (e.Attacker is not { IsValid: true } a || !IsP(a) || victim is not { IsValid: true } v || a.Slot == v.Slot
                 || (a.TeamNum == v.TeamNum && State.CurrentScenario != "Survival")) return HookResult.Continue;
             var pawn = a.PlayerPawn.Value;
             var now = Server.CurrentTime;
@@ -98,12 +103,12 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventBombAbortdefuse>((e, _) =>
         {
-            if (AchievementsLive && e.Userid is { IsValid: true, IsBot: false }) _rl.DefuseAborted = true;
+            if (AchievementsLive && IsP(e.Userid)) _rl.DefuseAborted = true;
             return HookResult.Continue;
         });
         RegisterEventHandler<EventBombDefused>((e, _) =>
         {
-            if (!AchievementsLive || e.Userid is not { IsValid: true, IsBot: false }) return HookResult.Continue;
+            if (!AchievementsLive || !IsP(e.Userid)) return HookResult.Continue;
             if (_rl.KillAfterAbort) Ap.Check("Defusus Interruptus");
             var c4 = Utilities.FindAllEntitiesByDesignerName<CPlantedC4>("planted_c4").FirstOrDefault();
             if (c4 != null && c4.C4Blow - Server.CurrentTime < 1f) Ap.Check("Last-Second Defuse");
@@ -111,7 +116,7 @@ public partial class ApPlugin
         });
         RegisterEventHandler<EventBombPlanted>((e, _) =>
         {
-            if (AchievementsLive && e.Userid is { IsValid: true, IsBot: false } && SinceLive is { } t && t <= 25)
+            if (AchievementsLive && IsP(e.Userid) && SinceLive is { } t && t <= 25)
                 Ap.Check("Short Fuse");
             return HookResult.Continue;
         });

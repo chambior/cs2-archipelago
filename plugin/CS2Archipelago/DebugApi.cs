@@ -118,6 +118,16 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 return new JsonObject { ["items"] = plugin.State.Items.Count };
             case "retakespots":     // the Retake site and spots of the current map (tests)
                 return plugin.RetakeSpotsInfo();
+            case "stand_in":        // tests without the player: a bot counts as him, a scenario is "live"
+            {
+                var who = a["player"]?.ToString();
+                if (string.IsNullOrEmpty(who)) { plugin.StandIn = -1; plugin.ScenarioLive = false; return new JsonObject { ["stand_in"] = null }; }
+                var p = Utilities.GetPlayers().First(x => x.PlayerName.Equals(who, StringComparison.OrdinalIgnoreCase));
+                plugin.StandIn = p.Slot;
+                s.CurrentScenario = a["scenario"]?.ToString() ?? "Classic";
+                plugin.ScenarioLive = true;
+                return new JsonObject { ["stand_in"] = p.PlayerName, ["slot"] = p.Slot, ["scenario"] = s.CurrentScenario };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

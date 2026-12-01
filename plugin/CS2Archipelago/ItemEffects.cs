@@ -20,7 +20,7 @@ public partial class ApPlugin
     /// The effect of an item received (ReceiveItem), on the human player.
     internal void ApplyItemEffect(string item)
     {
-        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
+        var me = Utilities.GetPlayers().FirstOrDefault(p => IsP(p));
         if (IsTrap(item))
         {
             if (me is { PawnIsAlive: true } && ScenarioLive) ApplyEffect(me, item);
@@ -110,7 +110,7 @@ public partial class ApPlugin
     {
         RegisterEventHandler<EventPlayerSpawn>((e, _) =>
         {
-            if (_pendingTraps.Count == 0 || e.Userid is not { IsValid: true, IsBot: false } p) return HookResult.Continue;
+            if (_pendingTraps.Count == 0 || e.Userid is not { IsValid: true } p || !IsP(p)) return HookResult.Continue;
             var traps = _pendingTraps.ToList();
             _pendingTraps.Clear();
             // after the freeze time would be kinder, but the brief only says "at the next spawn": 3 s after it

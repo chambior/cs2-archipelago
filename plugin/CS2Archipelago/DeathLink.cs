@@ -14,7 +14,7 @@ public partial class ApPlugin
 
     internal void OnDeathLink(string source, string? cause)
     {
-        var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false, PawnIsAlive: true });
+        var me = Utilities.GetPlayers().FirstOrDefault(p => IsP(p) && p.PawnIsAlive);
         Announce($"{ChatColors.Red}Death Link{ChatColors.Default} : {source}{(string.IsNullOrEmpty(cause) ? "" : $" ({cause})")}");
         if (me == null || !ScenarioLive || !DeathLinkScenarios.Contains(State.CurrentScenario)) return;
         _killedByLink = true;
@@ -25,7 +25,7 @@ public partial class ApPlugin
     {
         RegisterEventHandler<EventPlayerDeath>((e, _) =>
         {
-            if (e.Userid is not { IsValid: true, IsBot: false } p) return HookResult.Continue;
+            if (e.Userid is not { IsValid: true } p || !IsP(p)) return HookResult.Continue;
             if (_killedByLink) { _killedByLink = false; return HookResult.Continue; }      // no echo
             if (!Ap.DeathLinkOn || !ScenarioLive || !DeathLinkScenarios.Contains(State.CurrentScenario)) return HookResult.Continue;
             var by = e.Attacker is { IsValid: true } a && a.Slot != p.Slot ? $"tué par {a.PlayerName} ({e.Weapon})" : "mort tout seul";

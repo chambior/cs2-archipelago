@@ -8,7 +8,7 @@ namespace CS2Archipelago;
 ///   Fillers, for the living player in a scenario, lost otherwise (brief): Free Healthshot, Instant
 ///   Reload (magazines full), Free Grenades (HE, flash, smoke, molotov/incendiary), Free Defuse Kit
 ///   (CT), $300 (above the cap is lost).
-///   Traps, now if the player is alive, else at his next spawn: Molotov Trap (burns him like standing in a molotov),
+///   Traps, now during a live round, else 30 s into the next one: Molotov Trap (burns him like standing in a molotov),
 ///   Weapon Drop Trap (the weapon in hand falls), Flashbang Trap (blinded as by a flash in the face),
 ///   Two-Bullet Magazine Trap (2 bullets left in the weapon in hand).
 public partial class ApPlugin
@@ -32,8 +32,10 @@ public partial class ApPlugin
         var me = Utilities.GetPlayers().FirstOrDefault(p => IsP(p));
         if (IsTrap(item))
         {
-            if (me is { PawnIsAlive: true } && ScenarioLive) ApplyEffect(me, item);
-            else { _pendingTraps.Add(item); Log($"trap {item} for the next spawn"); }
+            // during a live round: now; between two rounds (dead, round over, freeze time): 30 s into the
+            // next round (chambior, first real game)
+            if (me is { PawnIsAlive: true } && ScenarioLive && SinceLive != null && !_roundOver) ApplyEffect(me, item);
+            else { _pendingTraps.Add(item); Log($"trap {item} for 30 s into the next round"); }
             return;
         }
         if (item is not ("Free Healthshot" or "Instant Reload" or "Free Grenades" or "Free Defuse Kit" or "$300")) return;
@@ -119,15 +121,23 @@ public partial class ApPlugin
             });
     }
 
+    private bool _roundOver;
+
     private void RegisterItemEffects()
     {
-        RegisterEventHandler<EventPlayerSpawn>((e, _) =>
+        RegisterEventHandler<EventRoundEnd>((_, _) => { _roundOver = true; return HookResult.Continue; });
+        RegisterEventHandler<EventRoundFreezeEnd>((_, _) =>
         {
-            if (_pendingTraps.Count == 0 || e.Userid is not { IsValid: true } p || !IsP(p)) return HookResult.Continue;
-            var traps = _pendingTraps.ToList();
-            _pendingTraps.Clear();
-            // after the freeze time would be kinder, but the brief only says "at the next spawn": 3 s after it
-            AddTimer(3f, () => { foreach (var t in traps) ApplyEffect(p, t); });
+            _roundOver = false;
+            if (_pendingTraps.Count == 0) return HookResult.Continue;
+            AddTimer(30f, () =>
+            {
+                var me = Utilities.GetPlayers().FirstOrDefault(p => IsP(p));
+                if (_pendingTraps.Count == 0 || me is not { PawnIsAlive: true } || !ScenarioLive || _roundOver) return;   // the round after
+                var traps = _pendingTraps.ToList();
+                _pendingTraps.Clear();
+                foreach (var t in traps) ApplyEffect(me, t);
+            });
             return HookResult.Continue;
         });
     }

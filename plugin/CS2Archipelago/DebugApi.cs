@@ -146,11 +146,10 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     Headshot = B("headshot"), Penetrated = B("penetrated") ? 1 : 0, Attackerinair = B("inair"), Noscope = B("noscope"),
                     Thrusmoke = B("smoke"), Attackerblind = B("blind"),
                 };
-                var times = (int?)a["count"]?.GetValue<double>() ?? 1;
+                // one at a time: two in the same frame crashed the server (test of 2026-12-01), so did a fake
+                // bomb_defused (the game handles it too): never on a server with players
                 ev.FireEvent(false);
-                for (var i = 1; i < times; i++)        // the same frame: "two kills with one bullet"
-                    new EventPlayerDeath(true) { Userid = ev.Userid, Attacker = ev.Attacker, Weapon = ev.Weapon }.FireEvent(false);
-                return new JsonObject { ["fired"] = times };
+                return new JsonObject { ["fired"] = 1 };
             }
             case "fakeevent":       // bomb and pickup events by a player (tests of the achievements)
             {
@@ -160,7 +159,6 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                     case "bomb_planted": new EventBombPlanted(true) { Userid = p }.FireEvent(false); break;
                     case "bomb_begindefuse": new EventBombBegindefuse(true) { Userid = p }.FireEvent(false); break;
                     case "bomb_abortdefuse": new EventBombAbortdefuse(true) { Userid = p }.FireEvent(false); break;
-                    case "bomb_defused": new EventBombDefused(true) { Userid = p }.FireEvent(false); break;
                     case "item_pickup": new EventItemPickup(true) { Userid = p, Item = Arg("item") }.FireEvent(false); break;
                     default: throw new Exception("unknown event");
                 }

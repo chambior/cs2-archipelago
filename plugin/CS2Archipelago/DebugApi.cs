@@ -94,6 +94,12 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 plugin.ApplyEffect(p, Arg("item"));
                 return new JsonObject { ["player"] = p.PlayerName, ["alive"] = p.PawnIsAlive };
             }
+            case "entities":        // how many entities of a designer name (tests)
+            {
+                var name = Arg("name");
+                var n = Utilities.GetAllEntities().Count(e => e.DesignerName == name);
+                return new JsonObject { ["name"] = name, ["count"] = n };
+            }
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

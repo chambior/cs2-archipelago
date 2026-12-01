@@ -655,20 +655,20 @@
     "earlyPalaceCT": {
       "kind": "jump_end",
       "min": [
-        -44.0,
-        -2317.0,
+        -41.02,
+        -2319.36,
         -47.97
       ],
       "max": [
-        152.0,
-        -2148.0,
+        154.98,
+        -2149.36,
         32.03
       ],
       "recorded": "2026-11-30T17:23:04Z",
       "limit": 9,
       "limit_from": "round_live",
       "side": "ct",
-      "note": "enlarged by 60 units on each side (chambior, first real game: 76x50 was too small to hit)"
+      "note": "recentred on chambior's position (first real game), 196 x 169"
     },
     "earlyWindowCT": {
       "kind": "jump_end",

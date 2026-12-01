@@ -50,8 +50,11 @@ public partial class ApPlugin
             {
                 var item = e.Item;
                 var tick = Server.TickCount;
-                // a purchase fires a pickup in the same frame: that pickup is the purchase, not a weapon taken
-                Server.NextFrame(() => { if (_rl.LastBuyTick < tick) _rl.PickedUp.Add(item); });
+                var log = _rl;
+                // a purchase fires a pickup in the same frame: that pickup is the purchase, not a weapon taken;
+                // the spawn's gear comes just before round_start, still in the last round's log: not kept
+                // (a knife given at spawn made a false Friendly Firearms, test of 2026-12-01)
+                Server.NextFrame(() => { if (ReferenceEquals(log, _rl) && _rl.LastBuyTick < tick) _rl.PickedUp.Add(item); });
             }
             return HookResult.Continue;
         });

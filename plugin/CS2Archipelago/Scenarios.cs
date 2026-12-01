@@ -136,8 +136,10 @@ public partial class ApPlugin
         var mr = (int)SlotInt("classic_format", 8);
         var me = Utilities.GetPlayers().FirstOrDefault(p => p is { IsValid: true, IsBot: false });
         if (me == null) return;
-        // the scenario decides the player's side, not the player (chambior): T, then the native halftime switch
-        var team = CsTeam.Terrorist;
+        // the scenario decides the player's side, not the player: drawn at random for each match, then the
+        // native halftime switch (chambior, first real game: always T made the CT-only jumps a long wait;
+        // relaunching Classic from the menu draws again)
+        var team = _rng.Next(2) == 0 ? CsTeam.Terrorist : CsTeam.CounterTerrorist;
         if (me.TeamNum != (byte)team) me.ChangeTeam(team);
         Server.ExecuteCommand(string.Join("; ",
             "sv_cheats 0", "sv_infinite_ammo 0", "sv_showimpacts 0", "mp_respawn_on_death_t 0", "mp_respawn_on_death_ct 0",
@@ -150,7 +152,7 @@ public partial class ApPlugin
         SetupBots(team, 5, AlliedBots);
         ScenarioLive = true;
         _teamsToEnforce = (team, 5, AlliedBots);
-        Announce($"Classique sur {MapItemName} : MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
+        Announce($"Classique sur {MapItemName} : tu commences {(team == CsTeam.Terrorist ? "T" : "CT")}, MR{mr}, 5 bots experts, {AlliedBots} allié(s). Égalité = perdu.");
         ExpectRestart(3);
         Server.ExecuteCommand("mp_warmup_end; mp_restartgame 3");
     }

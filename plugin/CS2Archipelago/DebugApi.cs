@@ -140,6 +140,7 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
             {
                 CCSPlayerController Who(string n) => Utilities.GetPlayers().First(x => x.PlayerName.Equals(n, StringComparison.OrdinalIgnoreCase));
                 bool B(string k) => a[k]?.GetValue<bool>() ?? false;
+                if (!Who(Arg("victim")).PawnIsAlive || !Who(Arg("attacker")).PawnIsAlive) throw new Exception("living players only");
                 var ev = new EventPlayerDeath(true)
                 {
                     Userid = Who(Arg("victim")), Attacker = Who(Arg("attacker")), Weapon = a["weapon"]?.ToString() ?? "ak47",
@@ -150,6 +151,16 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 // 2026-12-01), so did a fake bomb_defused (the game handles it too): never on a server with players
                 ev.FireEvent(false);
                 return new JsonObject { ["fired"] = 1 };
+            }
+            case "fakekill2":       // two kills in the same frame on two different living players (Ammo Conservation)
+            {
+                CCSPlayerController Who(string n) => Utilities.GetPlayers().First(x => x.PlayerName.Equals(n, StringComparison.OrdinalIgnoreCase));
+                var att = Who(Arg("attacker"));
+                var victims = a["victims"]!.AsArray().Select(v => Who(v!.ToString())).ToList();
+                if (victims.Count != 2 || victims.Any(v => !v.PawnIsAlive) || victims[0].Slot == victims[1].Slot || !att.PawnIsAlive)
+                    throw new Exception("two different living victims and a living attacker");
+                foreach (var v in victims) new EventPlayerDeath(true) { Userid = v, Attacker = att, Weapon = a["weapon"]?.ToString() ?? "awp" }.FireEvent(false);
+                return new JsonObject { ["fired"] = 2 };
             }
             case "fakeevent":       // bomb and pickup events by a player (tests of the achievements)
             {

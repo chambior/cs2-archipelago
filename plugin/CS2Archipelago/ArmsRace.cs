@@ -78,7 +78,10 @@ public partial class ApPlugin
             if (p is not { IsValid: true, PawnIsAlive: true }) return;
             p.GiveNamedItem("weapon_knife");
             if (Ladder[level] != "weapon_knife") p.GiveNamedItem(Ladder[level]);
-            p.GiveNamedItem(Catalog.KevlarHelmet);      // RemoveWeapons takes the armor too (lost at each level up)
+            // armor only as unlocked (chambior): kevlar with Progressive Armor 1, the helmet with 2; given
+            // again at each level up (RemoveWeapons takes the armor too). Bots: kevlar + helmet.
+            var armor = p.IsBot || ArmorLevel >= 2 ? Catalog.KevlarHelmet : ArmorLevel >= 1 ? Catalog.Kevlar : null;
+            if (armor != null) p.GiveNamedItem(armor);
             AddTimer(0.1f, () => { if (p.IsValid) p.ExecuteClientCommandFromServer(Ladder[level] == "weapon_knife" ? "slot3" : "slot1"); });
         });
     }
@@ -90,7 +93,7 @@ public partial class ApPlugin
             if (!ArmsRaceLive || e.Userid is not { IsValid: true } p) return HookResult.Continue;
             if (_svSpawns.Count == 0) LoadSurvivalSpawns();
             PlaceSurvivor(p);
-            // with kevlar + helmet for everyone (mp_free_armor does nothing outside the native mode, chambior)
+            // with the armor the player has unlocked (mp_free_armor does nothing outside the native mode)
             AddTimer(0.4f, () => GiveLevel(p));
             if (!p.IsBot) AddTimer(0.5f, () => { if (p.IsValid) p.PrintToCenter($"niveau {_ar.GetValueOrDefault(p.Slot).Level + 1}/{Ladder.Length} : {LevelName(_ar.GetValueOrDefault(p.Slot).Level)}"); });
             return HookResult.Continue;

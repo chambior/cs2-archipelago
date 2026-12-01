@@ -110,9 +110,18 @@ public partial class ApPlugin
             if (e.Attackerinair) Ap.Check("Airborne Kill");
             if (pawn != null && pawn.ActualMoveType == MoveType_t.MOVETYPE_LADDER) Ap.Check("Ladder Kill");
             if (pawn != null && pawn.Health > 0 && pawn.Health < 25) Ap.Check("Dead Man Stalking");
-            // the last bullet of the magazine: the weapon in hand is empty after the shot
-            if (IsGun(weapon) && pawn?.WeaponServices?.ActiveWeapon.Value is { } w && w.Clip1 == 0
-                && Catalog.Normalize(EntityOf(w)) == Catalog.Normalize("weapon_" + weapon)) Ap.Check("Magic Bullet");
+            // the last bullet of the magazine: the weapon in hand is empty after the shot. Read on the next
+            // frame: player_death comes while the shot is processed, maybe before the game takes the bullet
+            // out of the clip (a real last-bullet kill was missed, chambior 2026-12-01); a reload can't
+            // start within one frame
+            if (IsGun(weapon))
+                Server.NextFrame(() =>
+                {
+                    if (!a.IsValid || a.PlayerPawn.Value?.WeaponServices?.ActiveWeapon.Value is not { } w) return;
+                    var same = Catalog.Normalize(EntityOf(w)) == Catalog.Normalize("weapon_" + weapon);
+                    Console.WriteLine($"[CS2AP] kill with {weapon}: {EntityOf(w)} in hand, {w.Clip1} in the clip");
+                    if (same && w.Clip1 == 0) Ap.Check("Magic Bullet");
+                });
             // a CT killed while he defuses
             var wasDefusing = _defusersNow.Contains(v.Slot) || v.PlayerPawn.Value is { IsDefusing: true }
                 || _defuseCutAt.TryGetValue(v.Slot, out var cut) && now - cut < 0.5f;

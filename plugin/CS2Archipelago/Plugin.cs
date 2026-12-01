@@ -88,6 +88,7 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
     internal void ResetState()
     {
         State = State.Fresh();
+        _pendingTraps.Clear();
         _restorePending = true;
         Log("state reset");
     }

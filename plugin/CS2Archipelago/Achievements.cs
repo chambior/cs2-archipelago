@@ -71,7 +71,7 @@ public partial class ApPlugin
             // not a round played: a restart, or bots kicked when a scenario starts (a false Win Without
             // Buying when chambior went from Boss to Classic, first real game, 2026-12-01)
             if (Server.CurrentTime < RoundEndsIgnoredUntil || e.Reason == 16) return HookResult.Continue;
-            if (me.PawnIsAlive && !_rl.Died)
+            if (!_rl.Died)          // alive at the end, or killed by the bomb only (does not break it, chambior)
             {
                 _roundsAlive++;
                 me.PrintToChat($" {ChatColors.Green}[AP]{ChatColors.Default} série : {_roundsAlive} round(s) sans mourir");
@@ -86,7 +86,7 @@ public partial class ApPlugin
         {
             if (!AchievementsLive) return HookResult.Continue;
             var victim = e.Userid;
-            if (IsP(victim))
+            if (IsP(victim) && e.Weapon != "planted_c4")
             {
                 _rl.Died = true;
                 if (_roundsAlive > 0) victim!.PrintToChat($" {ChatColors.Red}[AP]{ChatColors.Default} série perdue ({_roundsAlive} round(s) sans mourir)");

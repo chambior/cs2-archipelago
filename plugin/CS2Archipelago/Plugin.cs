@@ -84,6 +84,30 @@ public partial class ApPlugin : BasePlugin, IPluginConfig<ApConfig>
             _ = Task.Run(() => Ap.Connect(Config.Server, Config.Slot, Config.Password));
     }
 
+    /// Before a real game (and for tests): progress, money and arsenal back to the start.
+    internal void ResetState()
+    {
+        State = State.Fresh();
+        _restorePending = true;
+        Log("state reset");
+    }
+
+    /// Connected with no scenario chosen yet (a new seed): the seed's start map and scenario
+    /// (slot data start_map / start_scenario, both given as precollected items).
+    internal void GoToStart()
+    {
+        if (State.CurrentScenario != "") return;
+        var code = Ap.SlotData.TryGetValue("start_map", out var m) ? m?.ToString() : null;
+        var sc = Ap.SlotData.TryGetValue("start_scenario", out var s) ? s?.ToString() : null;
+        if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(sc)) return;
+        State.CurrentMap = code;
+        State.CurrentScenario = sc;
+        State.Save();
+        Announce($"départ de la seed : {Catalog.Maps.FirstOrDefault(x => x.Code == code).Name ?? code}, {sc}");
+        if (Server.MapName != code) Server.ExecuteCommand($"changelevel {code}");
+        else StartScenario();
+    }
+
     public override void Unload(bool hotReload)
     {
         _debug?.Stop();

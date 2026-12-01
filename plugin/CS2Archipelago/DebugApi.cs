@@ -113,6 +113,9 @@ internal sealed class DebugApi(ApPlugin plugin, DebugApiConfig cfg)
                 if (a["input"]?.ToString() is { Length: > 0 } inp) ent.AcceptInput(inp);
                 return new JsonObject { ["index"] = ent.Index };
             }
+            case "reset":           // progress, money and arsenal back to the start (before a real game)
+                plugin.ResetState();
+                return new JsonObject { ["items"] = plugin.State.Items.Count };
             case "takeweapon":      // takes a weapon from the human player (test of TakeWeapon)
                 foreach (var p in Utilities.GetPlayers().Where(p => p is { IsValid: true, IsBot: false })) plugin.TakeWeapon(p, Arg("weapon"));
                 return new JsonObject();

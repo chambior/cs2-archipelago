@@ -62,6 +62,7 @@ internal sealed class ApClient(ApPlugin plugin)
             }
             // the room replays the items now: the new ones were found while offline, with no message
             CatchingUpUntil = DateTime.UtcNow.AddSeconds(5);
+            Server.NextFrame(plugin.GoToStart);
             // locations done while offline go out now
             var pending = plugin.State.Checked.Select(LocationId).Where(id => id > 0).ToArray();
             if (pending.Length > 0) await session.Locations.CompleteLocationChecksAsync(pending);

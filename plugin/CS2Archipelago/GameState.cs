@@ -21,6 +21,14 @@ internal sealed class GameState
 
     private string _path = "";
 
+    /// A new seed: everything back to the start, same file.
+    public GameState Fresh()
+    {
+        var s = new GameState { _path = _path };
+        s.Save();
+        return s;
+    }
+
     public static GameState Load(string path)
     {
         GameState s;

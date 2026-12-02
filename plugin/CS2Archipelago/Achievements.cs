@@ -127,7 +127,10 @@ public partial class ApPlugin
                 || _defuseCutAt.TryGetValue(v.Slot, out var cut) && now - cut < 0.5f;
             if (v.TeamNum == (byte)CsTeam.CounterTerrorist && a.TeamNum == (byte)CsTeam.Terrorist && wasDefusing)
                 Ap.Check("Counter-Counter-Terrorist");
-            if (_rl.PickedUp.Contains(weapon) || _rl.PickedUp.Contains("weapon_" + weapon)) Ap.Check("Friendly Firearms");
+            // the pickup event names the loadout slot ("m4a1" for an M4A1-S, "hkp2000" for a USP-S), the
+            // kill the weapon itself ("m4a1_silencer"): compared by family (a picked-up M4A1-S never counted)
+            if (_rl.PickedUp.Any(x => Family(x) == Family(weapon))) Ap.Check("Friendly Firearms");
+            if (_rl.PickedUp.Count > 0) Log($"kill with {weapon}, picked up this round: {string.Join(", ", _rl.PickedUp)}");
             if (_rl.DefuseAborted) _rl.KillAfterAbort = true;
             return HookResult.Continue;
         });
@@ -159,6 +162,18 @@ public partial class ApPlugin
         {
             if (AchievementsLive && Human()?.InGameMoneyServices is { } m && m.Account >= MaxMoney) Ap.Check("Reach the Money Cap");
         }, CounterStrikeSharp.API.Modules.Timers.TimerFlags.REPEAT);
+    }
+
+    private static string Family(string w)
+    {
+        w = w.Replace("weapon_", "");
+        return w switch
+        {
+            "m4a1_silencer" or "m4a1_silencer_off" => "m4a1",
+            "usp_silencer" or "usp_silencer_off" => "hkp2000",
+            "incgrenade" => "molotov",
+            _ => w,
+        };
     }
 
     private static bool IsGun(string weapon)

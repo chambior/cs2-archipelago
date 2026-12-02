@@ -10,7 +10,7 @@ from BaseClasses import CollectionState
 from . import locations as L
 from .map_achievements import MAP_ACHIEVEMENTS
 from .data import (ALLIED_BOT, LADDER_MAPS, BO_SCENARIOS, CLASSIC, CLASSIC_PRIMARIES, DEFENSE_PRIMARIES, GRENADES,
-                   HEADSHOT_WEAPONS, KILLS_IN_A_ROUND, MISC_ACHIEVEMENTS, MULTIKILL_WEAPONS, PIERCING,
+                   HEADSHOT_WEAPONS, KILLS_IN_A_ROUND, MISC_ACHIEVEMENTS, MULTIKILL_WEAPONS, PISTOLS,
                    PROGRESSIVE_ARMOR, PROGRESSIVE_KIT, RETAKE_PRIMARIES, ROUNDS_WITHOUT_DYING, SCOPED,
                    STARTING_PISTOL, WEAPONS, ZEUS)
 
@@ -70,7 +70,8 @@ def set_rules(world: CS2World) -> None:
     ct_defuse = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Retake"))
     t_bomb = any_map(lambda s, m: has_classic(s, m) or has_scenario(s, m, "Defense"))
     t_plant = any_map(lambda s, m: has_classic(s, m))
-    variety_weapons = [w.name for w in WEAPONS] + ["HE Grenade", "Molotov/Incendiary", ZEUS]
+    # Variety Hour (chambior, 2026-12-02): in Classic, with five primary weapons of one's own
+    primaries = [w.name for w in WEAPONS if w.category != PISTOLS]
 
     ladder_maps = [m for m in maps if m in LADDER_MAPS]
     ladder = lambda s: any(has_classic(s, m) or any(has_scenario(s, m, sc) for sc in ROUND_SCENARIOS) for m in ladder_maps)
@@ -88,8 +89,9 @@ def set_rules(world: CS2World) -> None:
         "smoke": lambda s: play(s) and s.has("Smoke Grenade", p),
         "flash": lambda s: play(s) and s.has("Flashbang", p),
         "scoped": lambda s: play(s) and s.has_any(SCOPED, p),
-        "variety": lambda s: five(s) and s.has_from_list(variety_weapons, p, 3),   # + P2000 + knife
-        "piercing": lambda s: play(s) and s.has_any(PIERCING, p),
+        "variety": lambda s: in_classic(s) and s.has_from_list(primaries, p, 5),
+        # two kills with one bullet: a scout or an AWP (chambior, 2026-12-02)
+        "piercing": lambda s: play(s) and s.has_any(["SSG 08", "AWP"], p),
         "ct_defuse": ct_defuse,
         "t_bomb": t_bomb,
         "t_plant": t_plant,

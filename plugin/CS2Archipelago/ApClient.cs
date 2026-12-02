@@ -63,6 +63,15 @@ internal sealed class ApClient(ApPlugin plugin)
             // the room replays the items now: the new ones were found while offline, with no message
             CatchingUpUntil = DateTime.UtcNow.AddSeconds(5);
             Server.NextFrame(plugin.GoToStart);
+            // locations the room counts as done but we never checked (another player's collect): known
+            // here too, for the menu's "!" and the reminders
+            var done = session.Locations.AllLocationsChecked.Select(id => session.Locations.GetLocationNameFromId(id, Game))
+                .Where(n => !string.IsNullOrEmpty(n)).ToList();
+            Server.NextFrame(() =>
+            {
+                var added = done.Count(n => plugin.State.Checked.Add(n!));
+                if (added > 0) { plugin.State.Save(); plugin.Log($"{added} locations done by the room (collect / release) noted"); }
+            });
             // locations done while offline go out now
             var pending = plugin.State.Checked.Select(LocationId).Where(id => id > 0).ToArray();
             if (pending.Length > 0) await session.Locations.CompleteLocationChecksAsync(pending);
@@ -135,6 +144,15 @@ internal sealed class ApClient(ApPlugin plugin)
         var item = $"{Color(m.Item)}{m.Item.ItemName}{ChatColors.Default}";
         var where = $"{ChatColors.Grey}({m.Item.LocationName}){ChatColors.Default}";
         string Who(PlayerInfo p) => $"{ChatColors.Yellow}{p.Alias ?? p.Name}{ChatColors.Default}";
+        // one of our locations that we did not check ourselves: the room gave its item away (the other
+        // player's collect when he reaches his goal, a release): kept as done, said as such
+        var loc = m.Item.LocationName;
+        if (m.IsSenderTheActivePlayer && loc != null && !plugin.State.Checked.Contains(loc))
+        {
+            Server.NextFrame(() => { if (plugin.State.Checked.Add(loc)) plugin.State.Save(); });
+            plugin.Announce($"{Who(m.Receiver)} a récupéré {item} {where} (sans toi : collect / release)");
+            return;
+        }
         var text = m.IsSenderTheActivePlayer && m.IsReceiverTheActivePlayer ? $"trouvé {item} {where}"
             : m.IsSenderTheActivePlayer ? $"trouvé {item} pour {Who(m.Receiver)} {where}"
             : $"{Who(m.Sender)} t'envoie {item} {where}";
